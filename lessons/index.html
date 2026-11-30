@@ -1,0 +1,889 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="Lessons Learnt: capture lessons from root cause analyses, track them until they are embedded, and export them as PowerPoint slides.">
+<meta name="theme-color" content="#F4F4F2" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#121211" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Lessons">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<title>Lessons Learnt</title>
+<style>
+/* Base reset (matches the Claude artifact skeleton so the page looks the same in both places) */
+:root { padding-top: env(safe-area-inset-top, 0px) }
+body { margin: 0 } img { max-width: 100% } [hidden] { display: none !important }
+/* Manrope (SIL Open Font Licence, see vendor/manrope-OFL.txt), served from this app so it works offline */
+@font-face { font-family: "Manrope"; font-style: normal; font-display: swap; font-weight: 200 800; src: url(vendor/manrope-latin-wght-normal.woff2) format("woff2") }
+/* Layout: Steel & Copper app shell (matches Foreman HQ). Sidebar on desktop, bottom tab bar + add button on phone.
+   Views: dashboard, lessons learnt and settings. Records open in a sheet. */
+:root {
+  --bg: #F4F4F2; --surface: #FFFFFF; --surface-2: #EFEFEC; --fg: #1A1A1A; --muted: #6B6B66; --line: #E3E3DF; --hair: #ECECEA;
+  --solid: #1A1A1A; --solid-fg: #FFFFFF; --accent: #B0683A; --accent-soft: #F6EBE3;
+  --amber: #9A5B12; --amber-soft: #FBF1E3; --red: #B3261E; --red-soft: #FBECEB; --green: #2F6B3A; --green-soft: #E7F1E6; --blue: #2C5A8A; --blue-soft: #E8EFF6;
+  --mk-bg: #1A1A1A; --mk-fg: #FFFFFF; --mk-cu: #B0683A;
+  --shadow: 0 1px 2px rgba(26,26,26,.04), 0 6px 24px rgba(26,26,26,.05);
+  --font: "Manrope", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  /* older step styles read these names */
+  --primary: var(--solid); --primary-fg: var(--solid-fg); --teal: var(--accent); --teal-soft: var(--accent-soft); --surface2: var(--surface-2); --focus: var(--accent);
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #121211; --surface: #1C1C1A; --surface-2: #262624; --fg: #ECECE8; --muted: #A3A39C; --line: #2E2E2B; --hair: #262624;
+  --solid: #ECECE8; --solid-fg: #1A1A1A; --accent: #D08A5A; --accent-soft: #33261D;
+  --amber: #E2A65A; --amber-soft: #36291A; --red: #F08A80; --red-soft: #3A1F1C; --green: #7CC48A; --green-soft: #1D2E20; --blue: #8DB3E0; --blue-soft: #1C2734;
+  --mk-bg: #EDEDEA; --mk-fg: #151515; --mk-cu: #D08A5C; --shadow: none; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #121211; --surface: #1C1C1A; --surface-2: #262624; --fg: #ECECE8; --muted: #A3A39C; --line: #2E2E2B; --hair: #262624;
+  --solid: #ECECE8; --solid-fg: #1A1A1A; --accent: #D08A5A; --accent-soft: #33261D;
+  --amber: #E2A65A; --amber-soft: #36291A; --red: #F08A80; --red-soft: #3A1F1C; --green: #7CC48A; --green-soft: #1D2E20; --blue: #8DB3E0; --blue-soft: #1C2734;
+  --mk-bg: #EDEDEA; --mk-fg: #151515; --mk-cu: #D08A5C; --shadow: none; color-scheme: dark }
+
+* { box-sizing: border-box }
+html, body { min-height: 100% }
+body { background: var(--bg); color: var(--fg); font-family: var(--font); font-size: 14.5px; line-height: 1.5; letter-spacing: -.005em }
+h1, h2, h3 { text-wrap: balance; margin: 0; letter-spacing: -.02em }
+button, input, select, textarea { font: inherit; color: inherit }
+button { cursor: pointer }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px }
+.mono { font-variant-numeric: tabular-nums; font-weight: 600; font-size: .86em; color: var(--muted) }
+.muted { color: var(--muted) }
+
+/* ---------- app shell ---------- */
+.app { display: grid; grid-template-columns: 236px minmax(0, 1fr); min-height: 100vh }
+.side { position: sticky; top: 0; height: 100vh; background: var(--surface); border-right: 1px solid var(--hair); display: flex; flex-direction: column; padding: 18px 12px 16px max(12px, env(safe-area-inset-left, 0px)) }
+.appname { display: flex; align-items: center; gap: 10px; padding: 0 8px 16px; font-weight: 800; font-size: 20px; letter-spacing: -.02em; line-height: 1.1 }
+.appname .mark { width: 38px; height: 38px; flex: none }
+.appname .tag { display: block; font-size: 11.5px; font-weight: 500; color: var(--muted); letter-spacing: 0; margin-top: 3px }
+.newbtn { width: 100%; margin: 0 0 14px; min-height: 44px; font-size: 15px; border-radius: 12px }
+.nav { display: flex; flex-direction: column; gap: 2px }
+.nav a { display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: 10px; color: var(--muted); text-decoration: none; font-weight: 600 }
+.nav a:hover { background: var(--bg); color: var(--fg) }
+.nav a[aria-current="page"] { background: var(--bg); color: var(--fg) }
+.nav a[aria-current="page"] svg { color: var(--accent) }
+.nav svg { width: 18px; height: 18px; flex: none }
+.nav .count { margin-left: auto; font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums }
+.nav .count.bad { color: var(--red) }
+.side .foot { margin-top: auto; display: flex; flex-direction: column; gap: 8px; padding: 0 10px; font-size: 11.5px; color: var(--muted) }
+.sync { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--muted) }
+.sync i { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); flex: none }
+.sync[data-s="ok"] i { background: var(--green) } .sync[data-s="busy"] i { background: var(--amber) } .sync[data-s="err"] i { background: var(--red) } .sync[data-s="err"] { color: var(--red); font-weight: 600 }
+main.view { min-width: 0; padding-block: 24px 48px; padding-left: max(18px, env(safe-area-inset-left, 0px)); padding-right: max(18px, env(safe-area-inset-right, 0px)) }
+.wrap { max-width: 1180px; margin: 0 auto; display: flex; flex-direction: column; gap: 18px }
+.mtop { display: none }
+.tabbar, .fab { display: none }
+
+.vhead { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 16px }
+.vhead .grow { flex: 1 1 260px; min-width: 0 }
+.vhead h1 { font-weight: 800; font-size: 28px; line-height: 1.1 }
+.vhead .lede { color: var(--muted); margin: 4px 0 0; max-width: 64ch }
+.vhead .acts { display: flex; flex-wrap: wrap; gap: 8px }
+.back { display: inline-flex; gap: 6px; align-items: center; color: var(--muted); font-weight: 600; font-size: 13px; background: none; border: 0; padding: 0; margin-bottom: 6px }
+.back:hover { color: var(--accent) }
+
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; border: 1px solid var(--line); background: var(--surface); border-radius: 10px; padding: 7px 13px; min-height: 36px; cursor: pointer; font-weight: 600; font-size: 13.5px; white-space: nowrap; color: var(--fg); text-decoration: none }
+.btn:hover { background: var(--surface-2) }
+.btn.pri, .btn.primary, .btn.teal { background: var(--solid); color: var(--solid-fg); border-color: var(--solid) }
+.btn.pri:hover, .btn.primary:hover, .btn.teal:hover { opacity: .88; background: var(--solid) }
+.btn.cu { background: var(--accent); border-color: var(--accent); color: #fff }
+.btn.ghost { border-color: transparent; background: none; color: var(--muted) }
+.btn.ghost:hover { color: var(--red); background: none }
+.btn.danger { color: var(--red); border-color: var(--red-soft) }
+.btn.danger.armed { background: var(--red); color: #fff; border-color: var(--red) }
+.btn.sm { min-height: 30px; padding: 4px 10px; font-size: 12.5px }
+.btn[disabled] { opacity: .5; cursor: default }
+.btn svg { width: 16px; height: 16px }
+
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--surface); flex-wrap: wrap }
+.seg button { border: 0; background: none; padding: 7px 12px; font-size: 13.5px; font-weight: 600; color: var(--muted) }
+.seg button[aria-pressed="true"] { background: var(--solid); color: var(--solid-fg) }
+.filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center }
+.filters input[type=search] { flex: 1 1 220px; min-width: 0; border: 1px solid var(--line); background: var(--surface); border-radius: 10px; padding: 7px 11px; min-height: 38px }
+
+.dtiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1px; background: var(--line); border-radius: 14px; overflow: hidden; box-shadow: var(--shadow) }
+.dtile { background: var(--surface); padding: 16px 18px; display: flex; flex-direction: column; gap: 4px; text-decoration: none; color: var(--fg); border: 0; text-align: left; min-width: 0 }
+.dtile:hover { background: var(--bg) }
+.dtile .k { font-size: 12.5px; color: var(--muted) }
+.dtile .v { font-weight: 800; letter-spacing: -.03em; font-size: 32px; line-height: 1.05; font-variant-numeric: tabular-nums }
+.dtile .v.bad { color: var(--red) }
+.dtile .s { font-size: 12px; color: var(--accent); font-weight: 600 }
+.qa { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px }
+.qa button { display: flex; gap: 12px; align-items: flex-start; text-align: left; border: 0; background: var(--surface); border-radius: 14px; padding: 14px 16px; box-shadow: var(--shadow) }
+.qa button:hover { background: var(--surface-2) }
+.qa svg { width: 26px; height: 26px; flex: none; color: var(--accent); margin-top: 2px }
+.qa b { display: block; font-size: 15.5px }
+.qa small { display: block; font-size: 12.5px; color: var(--muted); line-height: 1.35; margin-top: 2px }
+.qa button.hot svg { color: var(--red) }
+.grid2 { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 16px }
+.grid2 > * { min-width: 0 }
+.panel { background: var(--surface); border-radius: 14px; padding: 16px; min-width: 0; box-shadow: var(--shadow) }
+.panel h2 { font-weight: 800; font-size: 15.5px; letter-spacing: -.01em; margin: 0 0 12px; display: flex; align-items: center; gap: 8px }
+.panel h2 .r { margin-left: auto; font-size: 13px; font-weight: 600; color: var(--accent); background: none; border: 0; padding: 0 }
+
+.rlist { display: flex; flex-direction: column; background: var(--surface); border-radius: 14px; overflow: hidden; box-shadow: var(--shadow) }
+.panel .rlist { box-shadow: none; border: 1px solid var(--hair) }
+.lrow { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 3px 12px; align-items: center; background: var(--surface); border: 0; border-bottom: 1px solid var(--hair); padding: 12px 16px 12px 30px; text-align: left; width: 100%; color: var(--fg) }
+.lrow:last-child { border-bottom: 0 }
+.lrow:hover { background: var(--bg) }
+.lrow::before { content: ""; position: absolute; left: 14px; top: 19px; width: 7px; height: 7px; border-radius: 50%; background: var(--dot, var(--line)) }
+.lrow .t { font-weight: 700; min-width: 0; overflow-wrap: anywhere }
+.lrow .t .mono { margin-right: 8px; font-size: 11.5px }
+.lrow .m { grid-column: 1; font-size: 13px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 2px 12px; min-width: 0 }
+.lrow .sr { grid-row: 1 / span 2; grid-column: 2; display: flex; flex-direction: column; align-items: flex-end; gap: 6px }
+.dot-red { --dot: var(--red) } .dot-amber { --dot: var(--amber) } .dot-blue { --dot: var(--blue) } .dot-green { --dot: var(--green) } .dot-cu { --dot: var(--accent) }
+.over { color: var(--red); font-weight: 700 }
+.empty { background: var(--surface); border-radius: 14px; padding: 28px 18px; text-align: center; color: var(--muted); box-shadow: var(--shadow) }
+.panel .empty, .rlist .empty { box-shadow: none }
+.empty b { display: block; color: var(--fg); font-size: 16px; margin-bottom: 4px }
+
+.pill { display: inline-flex; align-items: center; gap: 5px; border-radius: 20px; padding: 1px 9px; font-size: 12px; font-weight: 700; white-space: nowrap; background: var(--surface-2); color: var(--muted) }
+.pill.red { background: var(--red-soft); color: var(--red) } .pill.amber { background: var(--amber-soft); color: var(--amber) }
+.pill.green { background: var(--green-soft); color: var(--green) } .pill.teal, .pill.cu { background: var(--accent-soft); color: var(--accent) }
+.pill.blue { background: var(--blue-soft); color: var(--blue) } .pill.grey { background: var(--surface-2); color: var(--muted) }
+.pill.ex { background: transparent; border: 1px dashed var(--muted); color: var(--muted); font-weight: 600 }
+
+/* ---------- sheet (record editor) ---------- */
+.scrim { position: fixed; inset: 0; background: rgba(10,10,9,.45); z-index: 40; display: flex; align-items: flex-start; justify-content: center; padding: max(4vh, env(safe-area-inset-top, 0px)) 16px 16px; overflow-y: auto }
+.sheet { background: var(--surface); border-radius: 18px; width: 100%; max-width: 720px; box-shadow: 0 20px 60px rgba(0,0,0,.25); display: flex; flex-direction: column }
+.sheet.wide { max-width: 1180px }
+.sheet > header { display: flex; align-items: center; gap: 10px; padding: 16px 18px 12px; border-bottom: 1px solid var(--hair) }
+.sheet > header h2 { flex: 1; min-width: 0; font-weight: 800; font-size: 20px; overflow-wrap: anywhere }
+.x { border: 0; background: none; width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; color: var(--muted); font-size: 16px }
+.x:hover { background: var(--surface-2) }
+.sform { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 14px; padding: 16px 18px }
+.fl { display: flex; flex-direction: column; gap: 5px; grid-column: 1 / -1; min-width: 0 }
+.fl.half { grid-column: auto }
+.fl.row { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 8px }
+.fl > span { font-size: 12.5px; color: var(--muted); font-weight: 600 }
+.fl input, .fl select, .fl textarea { border: 1px solid var(--line); background: var(--bg); border-radius: 10px; padding: 8px 10px; min-height: 40px; width: 100%; min-width: 0 }
+.fl textarea { min-height: 84px; resize: vertical }
+.split { display: grid; grid-template-columns: minmax(0, 400px) minmax(0, 1fr); gap: 0 }
+.split .sform { grid-template-columns: 1fr 1fr; align-content: start; border-right: 1px solid var(--hair) }
+.split .prev { padding: 16px 18px; overflow-x: auto; background: var(--bg); min-width: 0 }
+.sheet > footer { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 18px 16px; border-top: 1px solid var(--hair); align-items: center }
+.sheet > footer .sp { flex: 1 }
+.photos { display: flex; flex-wrap: wrap; gap: 8px; align-items: center }
+.photos .ph { position: relative }
+.photos.drop { border: 2px dashed var(--line); border-radius: 12px; padding: 10px; min-height: 104px; transition: border-color .15s, background .15s }
+.photos .dz { font-size: 12.5px; color: var(--muted); line-height: 1.35 }
+.sheet.dragging .photos.drop { border-color: var(--accent); background: var(--accent-soft) }
+.photos img { width: 84px; height: 84px; object-fit: cover; border-radius: 8px; border: 1px solid var(--line); display: block }
+.photos .phx { position: absolute; top: -6px; right: -6px; width: 24px; height: 24px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); color: var(--muted); font-size: 11px; padding: 0 }
+label.f, div.f { display: flex; flex-direction: column; gap: 5px; min-width: 0 }
+label.f > span, div.f > span { font-size: 12.5px; color: var(--muted); font-weight: 600 }
+label.f > span em { font-style: normal; font-size: 11px; color: var(--accent) }
+input[type=text], input[type=number], input[type=date], input[type=datetime-local], input[type=search], input:not([type]), select, textarea {
+  width: 100%; min-width: 0; border: 1px solid var(--line); background: var(--bg); border-radius: 10px; padding: 8px 10px; font-size: 14px; min-height: 38px }
+textarea { resize: vertical; min-height: 64px }
+input:focus, select:focus, textarea:focus { border-color: var(--accent); outline: none; box-shadow: 0 0 0 3px var(--accent-soft) }
+input[type=color] { width: 44px; height: 36px; border: 1px solid var(--line); border-radius: 10px; padding: 2px; background: var(--bg) }
+.row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center }
+.banner { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; background: var(--amber-soft); border: 1px dashed var(--amber); border-radius: 12px; padding: 10px 14px; font-size: 13.5px }
+.banner b { color: var(--amber) }
+.banner.err { background: var(--red-soft); border-color: var(--red) }
+.banner.err b { color: var(--red) }
+.note { font-size: 13px; color: var(--muted) }
+.warn { color: var(--amber); font-size: 13px; font-weight: 600 }
+.toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(24px + env(safe-area-inset-bottom, 0px)); background: var(--solid); color: var(--solid-fg); padding: 10px 16px; border-radius: 12px; font-size: 14px; z-index: 60; max-width: calc(100% - 32px); box-shadow: var(--shadow) }
+.set-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px 16px }
+#printArea { display: none }
+
+/* lessons home: summary tiles */
+.dtiles .dtile .v small { font-size: 16px; color: var(--muted); font-weight: 700 }
+.tplrow { display: flex; flex-wrap: wrap; gap: 8px; align-items: center }
+@media print { .app, .tabbar, .fab, .toast, #modal, .mtop { display: none !important } #printArea { display: block } body { background: #fff } }
+@media (max-width: 980px) { .dtiles { grid-template-columns: repeat(2, minmax(0, 1fr)) } }
+@media (max-width: 760px) {
+  .app { display: block }
+  .side { display: none }
+  main.view { padding-block: 10px 120px }
+  .mtop { display: flex; align-items: center; gap: 10px; padding: 4px 0 8px }
+  .mtop .mark { width: 30px; height: 30px; flex: none }
+  .mtop b { font-weight: 800; font-size: 18px; letter-spacing: -.02em; flex: 1 }
+  .vhead h1 { font-size: 24px }
+  .vhead .acts .pri { display: none }
+  .lrow { grid-template-columns: minmax(0, 1fr) }
+  .lrow .sr { grid-row: auto; grid-column: 1; flex-direction: row; align-items: center; justify-content: flex-start; margin-top: 4px }
+  .mtop .sync span { display: none }
+  .dtile .v { font-size: 28px }
+  .sform { grid-template-columns: 1fr }
+  .scrim { padding: 0; align-items: flex-end }
+  .sheet { border-radius: 18px 18px 0 0; max-height: 94vh; overflow-y: auto; padding-bottom: env(safe-area-inset-bottom, 0px) }
+  .tabbar { display: grid; grid-template-columns: repeat(2, 1fr); position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; background: var(--surface); border-top: 1px solid var(--hair); padding: 6px max(4px, env(safe-area-inset-right, 0px)) calc(6px + env(safe-area-inset-bottom, 0px)) max(4px, env(safe-area-inset-left, 0px)) }
+  .tabbar a { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 11px; font-weight: 600; color: var(--muted); text-decoration: none; padding: 4px 0; position: relative }
+  .tabbar svg { width: 22px; height: 22px }
+  .tabbar [aria-current="page"] { color: var(--fg) }
+  .tabbar [aria-current="page"] svg { color: var(--accent) }
+  .fab { display: grid; place-items: center; position: fixed; right: max(16px, env(safe-area-inset-right, 0px)); bottom: calc(76px + env(safe-area-inset-bottom, 0px)); width: 56px; height: 56px; border-radius: 18px; background: var(--solid); color: var(--solid-fg); border: 0; box-shadow: 0 8px 22px rgba(0,0,0,.22); z-index: 31 }
+  .fab svg { width: 26px; height: 26px }
+  .toast { bottom: calc(86px + env(safe-area-inset-bottom, 0px)) }
+}
+@media (prefers-reduced-motion: no-preference) { .lrow, .dtile, .btn { transition: background .15s, border-color .15s } }
+</style>
+<script src="vendor/xlsx.full.min.js"></script>
+<script src="vendor/jszip.min.js"></script>
+</head>
+<body>
+<div class="app">
+  <aside class="side" aria-label="Main">
+    <div class="appname"></div>
+    <button class="btn pri newbtn" data-act="new-lesson">+ New lesson</button>
+    <nav class="nav" id="sidenav"></nav>
+    <div class="foot"><div class="sync" data-s="local" role="status"><i></i><span>Saved on this device</span></div><span class="ownerline"></span></div>
+  </aside>
+  <main class="view" id="view"><div class="wrap" id="wrap"></div></main>
+</div>
+<nav class="tabbar" id="tabbar" aria-label="Main"></nav>
+<button class="fab" data-act="new-lesson" aria-label="New lesson"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
+<div id="modal"></div>
+<input type="file" id="fileJSON" accept=".json,application/json" hidden>
+<input type="file" id="fileSetLogo" accept="image/*" hidden>
+<input type="file" id="filePhoto" accept="image/*" hidden>
+<input type="file" id="fileTpl" accept=".pptx,application/vnd.openxmlformats-officedocument.presentationml.presentation" hidden>
+<div id="toast" class="toast" hidden></div>
+<div id="lists" hidden></div>
+<div id="printArea"></div>
+
+<script>
+"use strict";
+/* Lessons Learnt: the lessons tool from Reliability + as its own app. One file: styles above, all code below.
+   Sections (search for "/* ----------"): utilities, app identity, lessons model, storage, rendering, lesson sheet,
+   photos, slides, outputs, backup, events, boot. Records stay on each device (IndexedDB "lessons-learnt"). */
+/* ---------- utilities ---------- */
+const $ = (s, r = document) => r.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
+const uid = () => Math.random().toString(36).slice(2, 10);
+const fmtN = (n, d = 0) => Number(n || 0).toLocaleString("en-NZ", { maximumFractionDigits: d, minimumFractionDigits: d });
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+function fmtDate(s) { if (!s) return ""; const d = new Date(s); if (isNaN(d)) return esc(s); return d.getDate() + " " + MONTHS[d.getMonth()] + " " + d.getFullYear(); }
+function toast(msg) { const t = $("#toast"); t.textContent = msg; t.hidden = false; clearTimeout(toast._t); toast._t = setTimeout(() => t.hidden = true, 2600); }
+function trunc(s, n) { s = String(s || ""); return s.length > n ? s.slice(0, n - 1) + "…" : s; }
+const isoDay = d => d ? d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0") : "";
+
+/* ---------- app identity ---------- */
+const APP = { name: "Lessons Learnt", tagline: "Learn it. Embed it.", version: "1.0.0", owner: "Daniel", year: 2026, family: "Reliability +" };
+// the bundled slide template (served with the app); a user can load their own in Settings instead
+const BUILTIN_TPL = { name: "Lessons learnt template (built in)", url: "template/lessons-learnt-template.pptx" };
+const MARK = () => `<svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" style="fill:var(--mk-bg)"/><g fill="none" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"><path d="M32 12a13 13 0 0 0-8.2 23.1c1.7 1.4 2.7 3.1 2.7 5h11c0-1.9 1-3.6 2.7-5A13 13 0 0 0 32 12z" style="stroke:var(--mk-fg)"/><path d="M27 47h10M29.5 53h5" style="stroke:var(--mk-fg)"/><path d="M26.5 27.5l5.5 5.5 5.5-5.5M32 33v7" style="stroke:var(--mk-cu)"/></g></svg>`;
+const ICON = {
+  bulb: '<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.8.8 1 1.5 1 2.5h6c0-1 .2-1.7 1-2.5A6 6 0 0 0 12 3z"/>',
+  gear: '<circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  slides: '<rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/>',
+  sheet: '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M4 9h16M4 15h16M10 3v18"/>'
+};
+const ic = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[k]}</svg>`;
+
+/* ---------- lessons model (same fields as Reliability +, so backups move between the two apps) ---------- */
+const LL_CATS = ["Design", "Operations", "Maintenance practice", "Procedures", "Training & competency", "Contractor management", "Spares & supply", "Planning & scheduling", "Communication", "Management of change"];
+const LL_AREAS = ["Safety", "Environment", "Production", "Cost", "Quality"];
+const LL_SEV = ["High", "Medium", "Low"];
+const LL_APPLY = ["Same asset", "Same asset class", "Site-wide", "All sites"];
+const LL_STATUS = ["Open", "In progress", "Embedded", "Verified"];
+const LL_DOT = { "Open": "dot-amber", "In progress": "dot-blue", "Embedded": "dot-green", "Verified": "dot-green" };
+const LL_PILL = { "Open": "amber", "In progress": "blue", "Embedded": "green", "Verified": "green" };
+const LISTS = {
+  "dl-class": ["Bearing", "Belt / chain drive", "Compressor", "Conveyor", "Coupling", "Crusher", "Electric motor", "Fan / blower", "Gearbox", "Heat exchanger", "Hydraulic system", "Instrument", "Pipework", "Pump", "Structure", "Switchgear", "Transformer", "Valve", "Variable speed drive", "Other"],
+  "dl-owner": ["Maintenance Planner", "Maintenance Supervisor", "Maintenance Manager", "Reliability Engineer", "Condition Monitoring Technician", "Lubrication Technician", "Operations Supervisor", "Production Manager", "Engineering Manager", "Procurement / Stores", "Health and Safety Advisor", "Training Coordinator"]
+};
+const todayISO = () => isoDay(new Date());
+const llOpen = l => l.status === "Open" || l.status === "In progress";
+function blankLesson() {
+  const now = new Date().toISOString();
+  return { id: uid(), ref: "", title: "", date: todayISO(), rcaId: "", srcRca: "", srcBy: "", asset: "", happened: "", expected: "", why: "", lesson: "", improvements: "", photo: "", category: "Maintenance practice", polarity: "Negative", area: "Production", severity: "Medium", applies: "Same asset class", action: "", owner: "", due: "", status: "Open", createdAt: now, updatedAt: now, example: false };
+}
+const normLesson = l => Object.assign(blankLesson(), l);
+function exampleLesson() {
+  return Object.assign(blankLesson(), {
+    id: "example-ll-1", ref: "LL-2026-001", example: true, title: "Job plan rewrites can silently drop OEM tasks", date: "2026-10-22", srcRca: "RCA-20260914-01", srcBy: "Reliability Engineer", asset: "Gearboxes (all conveyors)",
+    happened: "During the 2025 job plan consolidation the 6-monthly oil change was removed from the gearbox job plan. The CV-201 conveyor gearbox ran 14 months on the same oil and the output bearing seized, stopping the conveyor for 39.75 hours.",
+    expected: "Job plan changes keep every task the OEM requires, or record why a task was removed and who approved it.",
+    why: "Direct cause: The output bearing seized after running in degraded, contaminated oil.\nContributing factor: A high vibration reading two days earlier was raised as a low priority work order.\nRoot cause: Job plan changes were released without a technical review against the OEM manual.",
+    lesson: "Every change to a job plan or PM must be checked against the OEM requirements by a technical reviewer before it is released.",
+    improvements: "Job plan changes now have a technical review step before release\nGearbox job plans have been checked against the OEM manuals\nVibration readings above alarm now raise a high priority work order",
+    category: "Management of change", polarity: "Negative", area: "Production", severity: "High", applies: "Site-wide",
+    action: "Add a technical review step to the planning procedure and audit all gearbox job plans against the OEM manuals", owner: "Maintenance Manager", due: "2027-02-28", status: "In progress"
+  });
+}
+const byDate = (a, b) => String(b.updatedAt || "").localeCompare(String(a.updatedAt || ""));
+const allLessons = () => Object.values(S.data.lessons).sort((a, b) => String(b.date).localeCompare(String(a.date)) || byDate(a, b));
+function nextRef() {
+  const y = new Date().getFullYear(), re = new RegExp("^LL-" + y + "-(\\d+)$");
+  const n = Math.max(0, ...Object.values(S.data.lessons).map(r => +((String(r.ref || "").match(re) || [])[1] || 0)));
+  return "LL-" + y + "-" + String(n + 1).padStart(3, "0");
+}
+const rcaOf = l => String(l.srcRca || "").trim();
+
+/* ---------- storage ---------- */
+/* IndexedDB database "lessons-learnt": a "lessons" store (one record per lesson) and a "meta" store for settings
+   and the user's own slide template. It is separate from Reliability +, which may be served from the same site.
+   If IndexedDB is unavailable the app falls back to localStorage (without a custom template). */
+const S = { view: "lessons", data: { lessons: {} }, timers: {}, filter: { lessons: "all" }, q: "", edit: null, saveError: null, sync: ["local", "Saved on this device"] };
+let SET = { company: "", logo: "", seeded: false };
+const LS_KEY = "lessons-learnt-v1";
+let IDB = null;
+const LOCAL = { lessons: {}, settings: null };
+function lsWrite() { localStorage.setItem(LS_KEY, JSON.stringify(LOCAL)); }
+function idbOpen() {
+  return new Promise((res, rej) => {
+    if (!window.indexedDB) return rej(new Error("IndexedDB not available"));
+    const r = indexedDB.open("lessons-learnt", 1);
+    r.onupgradeneeded = () => { const d = r.result; if (!d.objectStoreNames.contains("lessons")) d.createObjectStore("lessons", { keyPath: "id" }); if (!d.objectStoreNames.contains("meta")) d.createObjectStore("meta"); };
+    r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); r.onblocked = () => rej(new Error("Storage blocked"));
+  });
+}
+function idbTx(store, mode, fn) {
+  return new Promise((res, rej) => {
+    const tx = IDB.transaction(store, mode); const st = tx.objectStore(store); let out;
+    const r = fn(st); if (r) r.onsuccess = () => { out = r.result; };
+    tx.oncomplete = () => res(out); tx.onerror = () => rej(tx.error); tx.onabort = () => rej(tx.error || new Error("Save aborted"));
+  });
+}
+async function localInit() {
+  try {
+    IDB = await idbOpen();
+    (await idbTx("lessons", "readonly", st => st.getAll()) || []).forEach(r => { if (r && r.id) LOCAL.lessons[r.id] = r; });
+    LOCAL.settings = await idbTx("meta", "readonly", st => st.get("settings")) || null;
+  } catch (e) {
+    console.warn("IndexedDB unavailable, using localStorage", e); IDB = null;
+    try { const old = JSON.parse(localStorage.getItem(LS_KEY) || "null"); if (old) { LOCAL.lessons = old.lessons || {}; LOCAL.settings = old.settings || null; } } catch (err) { }
+  }
+  try { navigator.storage?.persist?.(); } catch (e) { }
+}
+function saveFailed(e) {
+  console.warn("Save failed", e);
+  const full = e && (e.name === "QuotaExceededError" || /quota|space/i.test(e.message || ""));
+  S.saveError = full ? "This device's storage for the app is full, so your latest changes are not saved. Download a backup now, then delete old lessons or remove large photos."
+    : "Your latest changes could not be saved on this device. Download a backup now so nothing is lost.";
+  setSave("err", "Not saved");
+  const b = $("#saveErr"); if (b) b.querySelector("span").textContent = S.saveError; else rerender();
+}
+function setSave(state, text) {
+  S.sync = [state, text];
+  document.querySelectorAll(".sync").forEach(el => { el.dataset.s = state; el.querySelector("span").textContent = text; });
+}
+const syncHTML = () => `<div class="sync" data-s="${S.sync[0]}" role="status"><i></i><span>${esc(S.sync[1])}</span></div>`;
+/* touch() marks a lesson changed and saves it shortly after typing stops */
+function touch(rec) {
+  rec.updatedAt = new Date().toISOString();
+  setSave("busy", "Saving…");
+  const t = S.timers[rec.id]; if (t) clearTimeout(t.h);
+  S.timers[rec.id] = { rec, h: setTimeout(() => saveRec(rec), 600) };
+}
+function flushSaves() { Object.values(S.timers).forEach(t => { clearTimeout(t.h); saveRec(t.rec); }); }
+async function saveRec(rec) {
+  delete S.timers[rec.id];
+  S.data.lessons[rec.id] = rec;
+  const copy = JSON.parse(JSON.stringify(rec));
+  try { LOCAL.lessons[copy.id] = copy; if (IDB) await idbTx("lessons", "readwrite", st => st.put(copy)); else lsWrite(); }
+  catch (e) { saveFailed(e); return; }
+  if (S.saveError) { S.saveError = null; const b = $("#saveErr"); if (b) b.remove(); }
+  if (!Object.keys(S.timers).length) setSave("local", "Saved on this device");
+}
+async function delRec(id) {
+  const t = S.timers[id]; if (t) { clearTimeout(t.h); delete S.timers[id]; }
+  delete S.data.lessons[id]; delete LOCAL.lessons[id];
+  try { if (IDB) await idbTx("lessons", "readwrite", st => st.delete(id)); else lsWrite(); } catch (e) { console.warn(e); }
+}
+let setTimer = null;
+function saveSettings() {
+  clearTimeout(setTimer);
+  setTimer = setTimeout(() => {
+    LOCAL.settings = JSON.parse(JSON.stringify(SET));
+    try { if (IDB) idbTx("meta", "readwrite", st => st.put(LOCAL.settings, "settings")).catch(saveFailed); else lsWrite(); } catch (e) { saveFailed(e); }
+  }, 400);
+}
+/* First run: add the worked example lesson once. A deleted example is not added back. */
+async function seedExamples() {
+  if (SET.seeded) return;
+  if (!Object.keys(S.data.lessons).length) { const r = exampleLesson(); S.data.lessons[r.id] = r; await saveRec(r); }
+  SET.seeded = true; saveSettings();
+}
+
+/* ---------- rendering ---------- */
+const NAV = [["lessons", "Lessons learnt", "Lessons", "bulb"], ["settings", "Settings", "Settings", "gear"]];
+function renderNavs() {
+  const n = allLessons().filter(llOpen).length;
+  $("#sidenav").innerHTML = NAV.map(([v, label, , i]) => `<a href="#" data-act="nav" data-view="${v}" ${S.view === v ? 'aria-current="page"' : ""}>${ic(i)}<span>${label}</span>${v === "lessons" && n ? `<span class="count" title="Not yet embedded">${n}</span>` : ""}</a>`).join("");
+  $("#tabbar").innerHTML = NAV.map(([v, , short, i]) => `<a href="#" data-act="nav" data-view="${v}" ${S.view === v ? 'aria-current="page"' : ""}>${ic(i)}<span>${short}</span></a>`).join("");
+}
+function render() {
+  renderNavs();
+  const err = S.saveError ? `<div class="banner err" id="saveErr"><b>Not saved.</b><span>${esc(S.saveError)}</span><button class="btn sm" data-act="backup">Download a backup</button></div>` : "";
+  $("#wrap").innerHTML = `<div class="mtop">${MARK()}<b>${APP.name}</b>${syncHTML()}</div>` + err + (VIEWS[S.view] || VIEWS.lessons)();
+}
+function rerender() { const y = window.scrollY; render(); window.scrollTo(0, y); }
+function go(view) { flushSaves(); S.view = view; S.q = ""; render(); window.scrollTo(0, 0); }
+const seg = (key, opts) => `<div class="seg" role="group" aria-label="Filter">${opts.map(([v, l, n]) => `<button data-act="filter" data-key="${key}" data-val="${v}" aria-pressed="${S.filter[key] === v}">${l}${n != null ? ` <span class="mono">${n}</span>` : ""}</button>`).join("")}</div>`;
+const empty = (title, text, btn) => `<div class="empty"><b>${title}</b>${text}${btn ? `<div style="margin-top:12px">${btn}</div>` : ""}</div>`;
+function lessonRow(l) {
+  return `<button class="lrow ${LL_DOT[l.status] || ""}" data-act="open-lesson" data-id="${esc(l.id)}"><span class="t"><span class="mono">${esc(l.ref)}</span>${esc(l.title || "Untitled lesson")}</span>
+    <span class="m"><span>${esc(l.category)}</span><span>${esc(l.area)} · ${esc(l.severity)}</span>${rcaOf(l) ? `<span>From ${esc(rcaOf(l))}</span>` : ""}<span>${fmtDate(l.date)}</span></span>
+    <span class="sr"><span class="pill ${LL_PILL[l.status] || ""}">${esc(l.status)}</span>${l.polarity === "Positive" ? '<span class="pill green">Good practice</span>' : ""}${l.example ? '<span class="pill ex">Example</span>' : ""}</span></button>`;
+}
+function lessonsShown() {
+  const q = S.q.trim().toLowerCase(), f = S.filter.lessons, hit = a => !q || a.join(" ").toLowerCase().includes(q);
+  return allLessons().filter(l => f === "all" || (f === "open" ? llOpen(l) : f === "done" ? !llOpen(l) : l.polarity === "Positive")).filter(l => hit([l.ref, l.title, l.lesson, l.category, l.asset, l.happened, l.srcRca]));
+}
+function listBody() {
+  const ls = lessonsShown(), q = S.q.trim();
+  return ls.map(lessonRow).join("") || empty(q ? "No matching lessons" : "No lessons here", q ? "Try another search." : "Capture a lesson from an RCA or an event, then track it until it is embedded.", q ? "" : `<button class="btn pri" data-act="new-lesson">New lesson</button>`);
+}
+const VIEWS = {
+lessons() {
+  const ls = allLessons(), n = ls.filter(llOpen).length, emb = ls.length - n, good = ls.filter(l => l.polarity === "Positive").length, high = ls.filter(l => llOpen(l) && l.severity === "High").length;
+  return `<div class="vhead"><div class="grow"><h1>Lessons learnt</h1><p class="lede">A lesson is only learnt once it is built into a procedure, PM, design standard or training. Track each one until it is embedded.</p></div>
+    <div class="acts"><button class="btn" data-act="ll-pptx-all" ${ls.length ? "" : "disabled"}>${ic("slides")}Slides (.pptx)</button><button class="btn" data-act="ll-xlsx" ${ls.length ? "" : "disabled"}>${ic("sheet")}Excel register</button><button class="btn pri" data-act="new-lesson">${ic("plus")}New lesson</button></div></div>
+  <div class="dtiles">
+    <button class="dtile" data-act="filter" data-key="lessons" data-val="all"><span class="k">Lessons</span><span class="v">${ls.length}</span><span class="s">${good} good practice</span></button>
+    <button class="dtile" data-act="filter" data-key="lessons" data-val="open"><span class="k">Not yet embedded</span><span class="v">${n}</span><span class="s">${high ? high + " high severity" : "Track them to embedded"}</span></button>
+    <button class="dtile" data-act="filter" data-key="lessons" data-val="done"><span class="k">Embedded</span><span class="v">${emb}<small> / ${ls.length}</small></span><span class="s">${ls.length ? Math.round(100 * emb / ls.length) + "% of lessons" : "None yet"}</span></button>
+    <button class="dtile" data-act="nav" data-view="settings"><span class="k">Slide template</span><span class="v" style="font-size:20px;margin-top:6px">${S.tpl ? "Your own" : "Built in"}</span><span class="s">Change in Settings</span></button>
+  </div>
+  <div class="filters">${seg("lessons", [["all", "All", ls.length], ["open", "Not embedded", n], ["done", "Embedded", emb], ["good", "Good practice", good]])}<input type="search" data-q="lessons" value="${esc(S.q)}" placeholder="Search lessons" aria-label="Search lessons"></div>
+  <p class="note" style="margin:-6px 0 0">Slides (.pptx) exports the lessons shown in this list.</p>
+  <div class="rlist" id="rlist">${listBody()}</div>`;
+},
+settings() {
+  const est = S.storageEst;
+  return `<div class="vhead"><div class="grow"><h1>Settings</h1><p class="lede">Your company details appear on lesson bulletins.</p></div></div>
+  <section class="panel"><h2>Your company</h2><div class="set-grid">
+    <label class="f"><span>Company name</span><input type="text" data-sk="company" value="${esc(SET.company)}" placeholder="Shown on bulletins"></label>
+    <div class="f"><span>Logo</span><div class="row">${SET.logo ? `<img src="${SET.logo}" alt="Company logo" style="height:36px;max-width:160px;object-fit:contain;background:#fff;border:1px solid var(--line);border-radius:6px;padding:2px">` : ""}<button class="btn sm" data-act="set-logo">${SET.logo ? "Replace" : "Upload logo"}</button>${SET.logo ? '<button class="btn sm ghost" data-act="set-logo-clear">Remove</button>' : ""}</div></div>
+  </div></section>
+  <section class="panel"><h2>Lessons slide template</h2>
+    <p class="note" style="margin:0 0 12px;max-width:72ch">Slides use the built-in lessons template: a cover, one slide per lesson (1 What went wrong, 2 Why did it happen, 3 Learning and improvements, and a photo), and a closing slide. To use a different template, load your own .pptx: slide 1 is the cover, slide 2 is the lesson layout with a title, three text boxes and a picture or a box named "Photo", and an optional last slide closes the deck. Your own template is kept on this device only.</p>
+    <div class="tplrow">${S.tpl ? `<span class="pill cu">Your own</span><span>${esc(S.tpl.name)}</span><button class="btn sm" data-act="tpl-add">Replace</button><button class="btn sm" data-act="tpl-clear">Use the built-in template</button>` : `<span class="pill green">Built in</span><span>Lessons learnt template</span><button class="btn sm" data-act="tpl-add">Load your own (.pptx)</button>`}<a class="btn sm ghost" href="${BUILTIN_TPL.url}" download="Lessons learnt template.pptx">Download the built-in template</a></div>
+    <p class="note" style="margin:10px 0 0">The template's brand fonts are not included. On a computer without them, PowerPoint shows a standard font instead.</p></section>
+  <section class="panel"><h2>Backup and restore</h2>
+    <p class="note" style="margin:0 0 12px;max-width:72ch">Everything is saved in this browser on this device. It does not sync between devices or people. Download a backup regularly, and use it to move lessons to another device or share them with someone else.${est ? ` Using ${est}.` : ""}</p>
+    <div class="row"><button class="btn pri" data-act="backup">Download a backup (.json)</button><button class="btn" data-act="import-json">Restore or import a file</button></div>
+    <p class="note" style="margin:10px 0 0">Restoring adds the lessons in the file and replaces any with the same ID. Nothing else is removed. Backups from ${APP.family} work too: their lessons are added, and their RCA and safety alerts are left out.</p></section>
+  <section class="panel"><h2>Worked example</h2><p class="note" style="margin:0 0 12px">A fictional conveyor gearbox lesson, to learn the flow or show someone how it works.</p>
+    <div class="row"><button class="btn" data-act="add-examples">Add the example lesson</button></div></section>
+  <section class="panel"><h2>About</h2><div class="row" style="gap:14px;align-items:center"><span style="width:44px;height:44px;display:block">${MARK()}</span><div><b style="font-size:17px">${APP.name}</b> <span class="mono">v${APP.version}</span><div class="note">${APP.tagline} Part of the ${APP.family} family.</div></div></div>
+    <p class="note" style="margin:12px 0 0">© ${APP.year} ${APP.owner}. All rights reserved. ${APP.name} is proprietary software; copying or redistribution without permission is not allowed.</p></section>`;
+}
+};
+
+/* ---------- lesson sheet (editor) ---------- */
+function newLesson() {
+  const r = blankLesson(); r.ref = nextRef(); r.pristine = true;
+  S.data.lessons[r.id] = r; openSheet(r.id);
+}
+function openSheet(id) { flushSaves(); S.edit = { id }; renderSheet(); }
+function renderSheet() {
+  const m = $("#modal");
+  if (!S.edit) { m.innerHTML = ""; document.body.style.overflow = ""; return; }
+  m.innerHTML = `<div class="scrim">${lessonSheet(S.data.lessons[S.edit.id])}</div>`;
+  document.body.style.overflow = "hidden";
+  const f = m.querySelector("[data-autofocus]"); if (f && matchMedia("(min-width: 761px)").matches) f.focus();
+}
+function closeSheet() {
+  const e = S.edit; S.edit = null;
+  if (e) { const r = S.data.lessons[e.id]; if (r && r.pristine) delete S.data.lessons[e.id]; else flushSaves(); }  // a new lesson never typed in is dropped
+  renderSheet(); rerender();
+}
+const editing = () => S.edit && S.data.lessons[S.edit.id];
+const recEdited = () => { const r = editing(); if (r.pristine) delete r.pristine; touch(r); return r; };
+function rf(r, k, label, o = {}) {
+  const id = "r_" + k, cls = o.half ? "fl half" : "fl", v = r[k] ?? "";
+  if (o.type === "textarea") return `<label class="${cls}" for="${id}"><span>${label}</span><textarea id="${id}" data-rk="${k}" rows="${o.rows || 3}" placeholder="${esc(o.ph || "")}">${esc(v)}</textarea></label>`;
+  if (o.type === "select") return `<label class="${cls}" for="${id}"><span>${label}</span><select id="${id}" data-rk="${k}">${o.options.map(x => { const [ov, ol] = Array.isArray(x) ? x : [x, x]; return `<option value="${esc(ov)}" ${String(v) === String(ov) ? "selected" : ""}>${esc(ol)}</option>`; }).join("")}</select></label>`;
+  return `<label class="${cls}" for="${id}"><span>${label}</span><input id="${id}" type="${o.type || "text"}" data-rk="${k}" value="${esc(v)}" placeholder="${esc(o.ph || (o.list ? "Choose or type" : ""))}" ${o.list ? `list="${o.list}" autocomplete="off"` : ""} ${o.af ? "data-autofocus" : ""}></label>`;
+}
+function lessonSheet(l) {
+  return `<div class="sheet" role="dialog" aria-modal="true" aria-label="Lesson learnt"><header><span class="mono">${esc(l.ref)}</span><h2 id="sheetTitle">${esc(l.title || "New lesson")}</h2><button class="x" data-act="close-sheet" aria-label="Close">✕</button></header>
+  <div class="sform">
+    ${rf(l, "title", "Lesson title", { ph: "Short headline, e.g. Job plan rewrites can drop OEM tasks", af: 1 })}
+    ${rf(l, "date", "Date", { type: "date", half: 1 })}
+    ${rf(l, "asset", "Asset or asset class", { half: 1, list: "dl-class" })}
+    ${rf(l, "srcRca", "RCA number (from your work system)", { ph: "e.g. RCA 320", half: 1 })}
+    ${rf(l, "srcBy", "RCA prepared by", { half: 1 })}
+    ${rf(l, "happened", "1 What went wrong?", { type: "textarea" })}
+    ${rf(l, "why", "2 Why did it happen? (one point per line: Direct cause, Contributing factor, Root cause)", { type: "textarea", rows: 5, ph: "Direct cause: …\nContributing factor: …\nRoot cause: …" })}
+    ${rf(l, "lesson", "3 Learning and improvements: the key learning (1 to 2 sentences)", { type: "textarea", rows: 3 })}
+    ${rf(l, "improvements", "Improvements (one per line, shown as bullet points on the slide; what changes so it does not happen again)", { type: "textarea", rows: 3 })}
+    <div class="fl"><span>Photo (shown on the slide)</span><div class="photos drop">${l.photo ? `<div class="ph"><img src="${l.photo}" alt="Lesson photo"><button class="phx" data-act="ll-photo-del" aria-label="Remove photo">✕</button></div>` : `<button class="btn sm" data-act="photo-add">Add photo</button><span class="dz">or drag a photo here${matchMedia("(pointer: fine)").matches ? ", or paste one with Ctrl+V" : ""}</span>`}</div></div>
+    ${rf(l, "expected", "What was expected to happen (for the register)", { type: "textarea", rows: 2 })}
+    ${rf(l, "category", "Category", { type: "select", options: LL_CATS, half: 1 })}
+    ${rf(l, "polarity", "Type", { type: "select", options: [["Negative", "Negative: prevent it"], ["Positive", "Positive: repeat it"]], half: 1 })}
+    ${rf(l, "area", "Impact area", { type: "select", options: LL_AREAS, half: 1 })}
+    ${rf(l, "severity", "Severity", { type: "select", options: LL_SEV, half: 1 })}
+    ${rf(l, "applies", "Applies to", { type: "select", options: LL_APPLY, half: 1 })}
+    ${rf(l, "status", "Status", { type: "select", options: LL_STATUS, half: 1 })}
+    ${rf(l, "action", "Actions (for the register; not shown on the slide)", { type: "textarea", rows: 3 })}
+    ${rf(l, "owner", "Owner (role)", { half: 1, list: "dl-owner" })}
+    ${rf(l, "due", "Due", { type: "date", half: 1 })}
+    <p class="note fl" style="margin:0">Embedded means it is built into a procedure, PM, design standard or training. An email or toolbox talk on its own does not count.</p>
+  </div>
+  <footer><button class="btn danger" data-act="del-rec">Delete</button><span class="note">Saves as you type</span><span class="sp"></span><button class="btn" data-act="ll-pptx">Slides (.pptx)</button><button class="btn" data-act="ll-bulletin">Bulletin (.html)</button><button class="btn" data-act="ll-print">Print</button><button class="btn pri" data-act="close-sheet">Done</button></footer></div>`;
+}
+
+/* ---------- photos: pick, drag and drop, or paste one photo into the open lesson ---------- */
+function takeImages(list) {
+  if (!editing()) return false;
+  const imgs = [...(list || [])].filter(f => f && /^image\//.test(f.type)); if (!imgs.length) return false;
+  addPhoto(imgs[0]); return true;
+}
+let dragDepth = 0;
+const hasFiles = e => [...(e.dataTransfer?.types || [])].includes("Files");
+document.addEventListener("dragenter", e => { if (!hasFiles(e) || !editing()) return; dragDepth++; document.querySelector(".sheet")?.classList.add("dragging"); });
+document.addEventListener("dragleave", e => { if (!hasFiles(e)) return; if (--dragDepth <= 0) { dragDepth = 0; document.querySelector(".sheet")?.classList.remove("dragging"); } });
+document.addEventListener("dragover", e => { if (hasFiles(e) && editing()) { e.preventDefault(); e.dataTransfer.dropEffect = "copy"; } });
+document.addEventListener("drop", e => { if (!hasFiles(e) || !editing()) return; e.preventDefault(); dragDepth = 0; document.querySelector(".sheet")?.classList.remove("dragging"); if (!takeImages(e.dataTransfer.files)) toast("Drop a photo (JPG or PNG)"); });
+document.addEventListener("paste", e => { const fs = [...(e.clipboardData?.items || [])].filter(i => i.kind === "file").map(i => i.getAsFile()); if (fs.length && takeImages(fs)) e.preventDefault(); });
+async function addPhoto(file) {
+  const l = editing(); if (!l) return;
+  try { l.photo = await shrinkImage(file, 1400, "image/jpeg", .8); recEdited(); renderSheet(); toast("Photo added"); } catch (e) { toast("That image could not be read"); }
+}
+function shrinkImage(f, max, type, q) {
+  return new Promise((res, rej) => {
+    const img = new Image(), url = URL.createObjectURL(f);
+    img.onload = () => { const s = Math.min(1, max / img.width, max / img.height); const cv = document.createElement("canvas"); cv.width = Math.round(img.width * s); cv.height = Math.round(img.height * s); const g = cv.getContext("2d"); if (type === "image/jpeg") { g.fillStyle = "#fff"; g.fillRect(0, 0, cv.width, cv.height); } g.drawImage(img, 0, 0, cv.width, cv.height); URL.revokeObjectURL(url); res(cv.toDataURL(type, q)); };
+    img.onerror = () => { URL.revokeObjectURL(url); rej(new Error("bad image")); };
+    img.src = url;
+  });
+}
+
+/* ---------- lesson slides (PowerPoint, built from the template) ---------- */
+/* The built-in template is served with the app (template/), so it works for anyone, and offline once installed.
+   A user can load their own template instead; it is kept on their device only (IndexedDB meta "lessonTemplate").
+   Template layout: slide 1 is the cover, slide 2 is the lesson layout with a title, three text boxes
+   (1 What went wrong, 2 Why did it happen, 3 Learning and improvements, top to bottom, each starting with its
+   heading line) and a picture or a box named "Photo"; when there are three or more slides the last one closes the deck. */
+async function tplLoad() { try { if (IDB) S.tpl = await idbTx("meta", "readonly", st => st.get("lessonTemplate")) || null; } catch (e) { S.tpl = null; } }
+async function tplAdd(file) {
+  if (!IDB) { toast("This device cannot store a template. The built-in one is still used."); return; }
+  if (typeof JSZip === "undefined") { toast("The PowerPoint library did not load. Reload the app."); return; }
+  try {
+    const data = await file.arrayBuffer(), z = await JSZip.loadAsync(data);
+    const pres = await z.file("ppt/presentation.xml")?.async("string");
+    if (!pres || (pres.match(/<p:sldId /g) || []).length < 2) throw new Error("needs two slides");
+    S.tpl = { name: file.name, data, addedAt: new Date().toISOString() };
+    await idbTx("meta", "readwrite", st => st.put(S.tpl, "lessonTemplate"));
+    rerender(); toast("Your template is saved on this device");
+  } catch (e) { console.warn(e); toast("That file is not a PowerPoint template with a cover and a lesson slide"); }
+}
+async function tplClear() { S.tpl = null; try { await idbTx("meta", "readwrite", st => st.delete("lessonTemplate")); } catch (e) { } rerender(); toast("Using the built-in template"); }
+async function templateData() {
+  if (S.tpl) return S.tpl.data;
+  const res = await fetch(BUILTIN_TPL.url); if (!res.ok) throw new Error("template " + res.status);
+  return res.arrayBuffer();
+}
+// an action written as an improvement for the slide: no numbers, owners or dates
+const improvementOf = t => String(t || "").replace(/\s*\((?:[^()]*\b(?:action|wo|work order|owner|due)\b[^()]*|\d+)\)\s*/gi, " ").replace(/\b(?:action|wo|work order)\s*#?\d+\b/gi, "").replace(/\s+/g, " ").replace(/[\s.;,]+$/, "").trim();
+function lessonSections(l) {
+  const lines = t => String(t || "").split(/\n+/).map(s => s.trim()).filter(Boolean);
+  const lab = s => { const m = s.match(/^([A-Z][A-Za-z ]{2,28}):\s+(.+)$/); return m ? { label: m[1] + ": ", t: m[2] } : { t: s }; };
+  const imp = lines(l.improvements).length ? lines(l.improvements) : lines(l.action).map(improvementOf).filter(Boolean);
+  return [lines(l.happened).map(t => ({ t })), lines(l.why).map(lab), [...lines(l.lesson).map(t => ({ t })), ...(imp.length ? [{ label: "Improvements", t: "" }] : []), ...imp.map(t => ({ t: t.replace(/\.$/, ""), bullet: true }))]];
+}
+const lessonSlideTitle = l => { const r = (l.srcRca && !String(l.title || "").toLowerCase().startsWith(l.srcRca.toLowerCase()) ? l.srcRca : ""); return (r ? r + " – " : "") + (l.title || "Untitled lesson"); };
+const imgSize = src => new Promise(res => { const i = new Image(); i.onload = () => res([i.naturalWidth, i.naturalHeight]); i.onerror = () => res([4, 3]); i.src = src; });
+async function lessonSlides(list, filename) {
+  if (!list.length) { toast("No lessons to export"); return; }
+  if (typeof JSZip === "undefined") { toast("The PowerPoint library did not load. Reload the app."); return; }
+  const NS = { p: "http://schemas.openxmlformats.org/presentationml/2006/main", a: "http://schemas.openxmlformats.org/drawingml/2006/main", r: "http://schemas.openxmlformats.org/officeDocument/2006/relationships", pr: "http://schemas.openxmlformats.org/package/2006/relationships", ct: "http://schemas.openxmlformats.org/package/2006/content-types" };
+  const SLIDE_T = "http://schemas.openxmlformats.org/officeDocument/2006/relationships/slide", IMG_T = "http://schemas.openxmlformats.org/officeDocument/2006/relationships/image";
+  const parse = s => new DOMParser().parseFromString(s, "application/xml"), ser = d => new XMLSerializer().serializeToString(d);
+  const kids = (el, ns, tag) => [...el.childNodes].filter(n => n.namespaceURI === NS[ns] && n.localName === tag);
+  const all = (el, ns, tag) => [...el.getElementsByTagNameNS(NS[ns], tag)];
+  let z; try { z = await JSZip.loadAsync(await templateData()); } catch (e) { console.warn(e); toast("The slide template could not be loaded. Check your connection and try again."); return; }
+  const read = async p => parse(await z.file(p).async("string"));
+  const pres = await read("ppt/presentation.xml"), presRels = await read("ppt/_rels/presentation.xml.rels"), ct = await read("[Content_Types].xml");
+  const rels = all(presRels.documentElement, "pr", "Relationship");
+  const target = id => { const t = rels.find(r => r.getAttribute("Id") === id).getAttribute("Target"); return t.startsWith("/") ? t.slice(1) : "ppt/" + t; };
+  const relsOf = p => p.replace(/([^/]+)$/, "_rels/$1.rels");
+  const sldIds = all(pres.documentElement, "p", "sldId");
+  const coverPath = target(sldIds[0].getAttributeNS(NS.r, "id")), lessonPath = target(sldIds[1].getAttributeNS(NS.r, "id"));
+  // keep a closing slide (the template's last slide, when it has three or more); drop any slides in between
+  const closing = sldIds.length > 2 ? sldIds[sldIds.length - 1] : null;
+  for (const el of sldIds.slice(2, closing ? -1 : undefined)) {
+    const id = el.getAttributeNS(NS.r, "id"), p = target(id);
+    el.remove(); rels.find(r => r.getAttribute("Id") === id).remove(); z.remove(p); z.remove(relsOf(p));
+    all(ct.documentElement, "ct", "Override").filter(o => o.getAttribute("PartName") === "/" + p).forEach(o => o.remove());
+  }
+  // shapes: text runs and paragraphs
+  const name = sp => (sp.getElementsByTagNameNS(NS.p, "cNvPr")[0] || {}).getAttribute?.("name") || "";
+  const phType = sp => { const ph = sp.getElementsByTagNameNS(NS.p, "ph")[0]; return ph ? (ph.getAttribute("type") || "body") : ""; };
+  const off = sp => { const o = sp.getElementsByTagNameNS(NS.a, "off")[0]; return o ? +o.getAttribute("y") : 0; };
+  const txt = sp => all(sp, "a", "t").map(t => t.textContent).join(" ").trim();
+  function setLines(sp, lines, keepHeading, size) {
+    const tb = sp.getElementsByTagNameNS(NS.p, "txBody")[0]; if (!tb) return;
+    const ps = kids(tb, "a", "p"); if (!ps.length) return;
+    const proto = (keepHeading && ps[1] ? ps[1] : ps[0]).cloneNode(true);
+    ps.slice(keepHeading ? 1 : 0).forEach(p => p.remove());
+    for (const ln of lines) {
+      const q = proto.cloneNode(true);
+      [...kids(q, "a", "fld"), ...kids(q, "a", "br")].forEach(n => n.remove());
+      let rs = kids(q, "a", "r");
+      if (!rs.length) { const r = q.ownerDocument.createElementNS(NS.a, "a:r"); r.appendChild(q.ownerDocument.createElementNS(NS.a, "a:t")); const end = kids(q, "a", "endParaRPr")[0]; q.insertBefore(r, end || null); rs = [r]; }
+      rs.slice(1).forEach(r => r.remove());
+      const item = typeof ln === "string" ? { t: ln } : ln;
+      kids(rs[0], "a", "t")[0].textContent = item.label && !item.t ? item.label : item.t;
+      if (item.label) {
+        const rp = kids(rs[0], "a", "rPr")[0];
+        if (item.t) { const lr = rs[0].cloneNode(true); kids(lr, "a", "t")[0].textContent = item.label; q.insertBefore(lr, rs[0]); kids(lr, "a", "rPr")[0]?.setAttribute("b", "1"); }
+        else rp?.setAttribute("b", "1");
+      }
+      if (item.bullet) {
+        let pp = kids(q, "a", "pPr")[0]; if (!pp) { pp = q.ownerDocument.createElementNS(NS.a, "a:pPr"); q.insertBefore(pp, q.firstChild); }
+        pp.setAttribute("marL", "171450"); pp.setAttribute("indent", "-171450");
+        [...pp.childNodes].filter(n => ["buNone", "buChar", "buAutoNum", "buFont", "buBlip"].includes(n.localName)).forEach(n => n.remove());
+        const bf = q.ownerDocument.createElementNS(NS.a, "a:buFont"); bf.setAttribute("typeface", "Arial");
+        const bc = q.ownerDocument.createElementNS(NS.a, "a:buChar"); bc.setAttribute("char", "•");
+        const after = [...pp.childNodes].find(n => ["tabLst", "defRPr", "extLst"].includes(n.localName)) || null;
+        pp.insertBefore(bf, after); pp.insertBefore(bc, after);
+      }
+      tb.appendChild(q);
+    }
+    if (size) all(tb, "a", "rPr").concat(all(tb, "a", "endParaRPr")).forEach(r => r.setAttribute("sz", String(Math.round(size * 100))));
+  }
+  // cover: date, and who prepared each RCA
+  const cover = await read(coverPath), cshapes = all(cover.documentElement, "p", "sp");
+  const dt = cshapes.find(sp => phType(sp) === "dt"); if (dt) setLines(dt, [fmtDate(todayISO())], false);
+  const label = cshapes.find(sp => /prepared/i.test(txt(sp)));
+  const below = cshapes.filter(sp => sp !== label && sp !== dt && phType(sp) !== "title" && phType(sp) !== "ctrTitle" && label && off(sp) > off(label)).sort((a, b) => off(a) - off(b))[0];
+  if (below) {
+    const by = [...new Set(list.map(l => { return l.srcRca ? l.srcRca + ": " + (l.srcBy || "–") : l.ref + (l.owner ? ": " + l.owner : ""); }))];
+    setLines(below, by, false);
+  }
+  z.file(coverPath, ser(cover));
+  // lesson slides: one per lesson
+  const lessonXml = await z.file(lessonPath).async("string"), lessonRelsXml = await z.file(relsOf(lessonPath)).async("string");
+  const ns = Math.max(0, ...Object.keys(z.files).map(f => +(f.match(/^ppt\/slides\/slide(\d+)\.xml$/) || [])[1] || 0));
+  let maxSld = Math.max(255, ...all(pres.documentElement, "p", "sldId").map(e => +e.getAttribute("id")));
+  const lst = all(pres.documentElement, "p", "sldIdLst")[0];
+  if (!all(ct.documentElement, "ct", "Default").some(d => d.getAttribute("Extension") === "jpeg")) { const d = ct.createElementNS(NS.ct, "Default"); d.setAttribute("Extension", "jpeg"); d.setAttribute("ContentType", "image/jpeg"); ct.documentElement.insertBefore(d, ct.documentElement.firstChild); }
+  for (let i = 0; i < list.length; i++) {
+    const l = list[i], doc = parse(lessonXml), srels = parse(lessonRelsXml);
+    const path = i === 0 ? lessonPath : "ppt/slides/slide" + (ns + i) + ".xml";
+    if (i > 0) all(srels.documentElement, "pr", "Relationship").filter(r => /notesSlide|comments/.test(r.getAttribute("Type"))).forEach(r => r.remove());
+    const tree = all(doc.documentElement, "p", "spTree")[0], shapes = kids(tree, "p", "sp");
+    const title = shapes.find(sp => ["title", "ctrTitle"].includes(phType(sp))); if (title) setLines(title, [lessonSlideTitle(l)], false);
+    const photo = kids(tree, "p", "pic")[0] || shapes.find(sp => /^photo$/i.test(name(sp)));
+    const boxes = shapes.filter(sp => sp !== photo && !phType(sp) && sp.getElementsByTagNameNS(NS.p, "txBody").length).sort((a, b) => off(a) - off(b)).slice(0, 3);
+    if (boxes.length === 3) {
+      // size the text so the three boxes fit between the first box and the footer
+      const xf = sp => sp.getElementsByTagNameNS(NS.a, "xfrm")[0], ext = sp => xf(sp).getElementsByTagNameNS(NS.a, "ext")[0], o = sp => xf(sp).getElementsByTagNameNS(NS.a, "off")[0];
+      const top = +o(boxes[0]).getAttribute("y"), bottom = Math.max(...boxes.map(sp => +o(sp).getAttribute("y") + +ext(sp).getAttribute("cy"))) || 6380000, gap = 45720, wpt = +ext(boxes[0]).getAttribute("cx") / 12700 - 14;
+      const secs = lessonSections(l);
+      const est = (lines, s) => { const cpl = wpt / (s * .47); const n = 1 + lines.reduce((a, t) => a + Math.max(1, Math.ceil(((t.label || "") + t.t).length / cpl)), 0); return n * s * 1.2 + (lines.length + 1) * s * .85 + 10; };
+      const avail = (bottom - top - 2 * gap) / 12700;
+      let size = 12; while (size > 8 && secs.reduce((a, s) => a + est(s, size), 0) > avail) size -= .5;
+      const hs = secs.map(s => est(s, size)), extra = Math.max(0, (avail - hs.reduce((a, b) => a + b, 0)) / 3);
+      let y = top;
+      boxes.forEach((sp, k) => { setLines(sp, secs[k].length ? secs[k] : [{ t: "" }], true, size); const h = k === 2 ? Math.round(bottom - y) : Math.round((hs[k] + extra) * 12700); o(sp).setAttribute("y", String(Math.round(y))); ext(sp).setAttribute("cy", String(h)); y += h + gap; });
+      // the photo frame runs from the top of the first box to the bottom of the last
+      if (photo) { const pf = photo.getElementsByTagNameNS(NS.a, "xfrm")[0]; if (pf) { pf.getElementsByTagNameNS(NS.a, "off")[0].setAttribute("y", String(top)); pf.getElementsByTagNameNS(NS.a, "ext")[0].setAttribute("cy", String(Math.round(bottom - top))); } }
+    }
+    if (photo) {
+      if (l.photo) {
+        const media = "ppt/media/lesson-photo-" + (i + 1) + ".jpeg", rid = "rIdLessonPhoto";
+        z.file(media, l.photo.split(",")[1], { base64: true });
+        const rel = srels.createElementNS(NS.pr, "Relationship"); rel.setAttribute("Id", rid); rel.setAttribute("Type", IMG_T); rel.setAttribute("Target", "../media/lesson-photo-" + (i + 1) + ".jpeg"); srels.documentElement.appendChild(rel);
+        const b = photo.getElementsByTagNameNS(NS.a, "xfrm")[0], bo = b.getElementsByTagNameNS(NS.a, "off")[0], be = b.getElementsByTagNameNS(NS.a, "ext")[0];
+        const [bx, by, bw, bh] = [+bo.getAttribute("x"), +bo.getAttribute("y"), +be.getAttribute("cx"), +be.getAttribute("cy")];
+        // fill the frame exactly, cropping the photo's overflow evenly
+        const [iw, ih] = await imgSize(l.photo), ia = iw / ih, fa = bw / bh, cut = ia > fa ? (1 - fa / ia) / 2 : (1 - ia / fa) / 2, crop = Math.round(cut * 100000);
+        const src = crop > 0 ? (ia > fa ? `<a:srcRect l="${crop}" r="${crop}"/>` : `<a:srcRect t="${crop}" b="${crop}"/>`) : "";
+        const maxId = Math.max(1, ...all(doc.documentElement, "p", "cNvPr").map(e => +e.getAttribute("id") || 0));
+        const pic = parse(`<p:pic xmlns:p="${NS.p}" xmlns:a="${NS.a}" xmlns:r="${NS.r}"><p:nvPicPr><p:cNvPr id="${maxId + 1}" name="Lesson photo"/><p:cNvPicPr><a:picLocks noChangeAspect="1"/></p:cNvPicPr><p:nvPr/></p:nvPicPr><p:blipFill><a:blip r:embed="${rid}"/>${src}<a:stretch><a:fillRect/></a:stretch></p:blipFill><p:spPr><a:xfrm><a:off x="${bx}" y="${by}"/><a:ext cx="${bw}" cy="${bh}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></p:spPr></p:pic>`).documentElement;
+        tree.replaceChild(doc.importNode(pic, true), photo);
+      } else photo.remove();
+    }
+    z.file(path, ser(doc)); z.file(relsOf(path), ser(srels));
+    if (i > 0) {
+      const o = ct.createElementNS(NS.ct, "Override"); o.setAttribute("PartName", "/" + path); o.setAttribute("ContentType", "application/vnd.openxmlformats-officedocument.presentationml.slide+xml"); ct.documentElement.appendChild(o);
+      const rid = "rIdLesson" + i, r = presRels.createElementNS(NS.pr, "Relationship"); r.setAttribute("Id", rid); r.setAttribute("Type", SLIDE_T); r.setAttribute("Target", "slides/slide" + (ns + i) + ".xml"); presRels.documentElement.appendChild(r);
+      const s = pres.createElementNS(NS.p, "p:sldId"); s.setAttribute("id", String(++maxSld)); s.setAttributeNS(NS.r, "r:id", rid); lst.insertBefore(s, closing);
+    }
+  }
+  z.file("ppt/presentation.xml", ser(pres)); z.file("ppt/_rels/presentation.xml.rels", ser(presRels)); z.file("[Content_Types].xml", ser(ct));
+  // PowerPoint refuses a file with folder entries or relationships that point at missing parts, so tidy the package
+  for (const k of Object.keys(z.files)) if (z.files[k].dir) delete z.files[k];
+  const partAt = (base, t) => { if (t.startsWith("/")) return t.slice(1); const out = []; (base + t).split("/").forEach(s => { if (s === "..") out.pop(); else if (s && s !== ".") out.push(s); }); return out.join("/"); };
+  for (const k of Object.keys(z.files).filter(k => k.endsWith(".rels"))) {
+    const base = k.replace(/_rels\/[^/]+$/, ""), d = parse(await z.file(k).async("string")); let bad = false;
+    all(d.documentElement, "pr", "Relationship").forEach(r => { if (r.getAttribute("TargetMode") !== "External" && !z.files[partAt(base, r.getAttribute("Target"))]) { r.remove(); bad = true; } });
+    if (bad) z.file(k, ser(d));
+  }
+  const ct2 = parse(await z.file("[Content_Types].xml").async("string")); let ctBad = false;
+  all(ct2.documentElement, "ct", "Override").forEach(o => { if (!z.files[o.getAttribute("PartName").replace(/^\//, "")]) { o.remove(); ctBad = true; } });
+  if (ctBad) z.file("[Content_Types].xml", ser(ct2));
+  for (const k of Object.keys(z.files)) if (z.files[k].dir) delete z.files[k];
+  const blob = await z.generateAsync({ type: "blob", mimeType: "application/vnd.openxmlformats-officedocument.presentationml.presentation", compression: "DEFLATE" });
+  offer(filename, blob);
+}
+
+/* ---------- outputs: bulletin, Excel register, print ---------- */
+function lessonBulletin(l) {
+  const sevCol = { High: "#B3261E", Medium: "#9A5B12", Low: "#2F6B3A" }[l.severity] || "#6B6B66";
+  const blk = (h, t, hi) => t ? `<div class="b${hi ? " hi" : ""}"><h3>${h}</h3><p>${esc(t).replace(/\n/g, "<br>")}</p></div>` : "";
+  const rc = rcaOf(l);
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(l.ref)} ${esc(l.title)}</title><style>
+  @page{size:A4;margin:14mm}body{margin:0;background:#F4F4F2;font-family:Manrope,Inter,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;color:#1A1A1A;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .pg{max-width:800px;margin:24px auto;background:#fff;border-radius:12px;overflow:hidden}
+  .hd{background:#1A1A1A;color:#fff;padding:22px 28px;display:flex;justify-content:space-between;gap:16px;align-items:center}
+  .hd .k{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#E3B08A;font-weight:700}.hd .r{font-size:13px;opacity:.8;text-align:right}
+  .hd img{max-height:40px;max-width:150px;background:#fff;border-radius:4px;padding:3px}
+  .bd{padding:24px 28px}h1{font-size:28px;line-height:1.15;margin:0 0 12px;letter-spacing:-.02em}
+  .pills{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:18px}.pill{border-radius:20px;padding:2px 10px;font-size:12px;font-weight:700;background:#EFEFEC;color:#555}
+  .b{margin:0 0 14px}.b h3{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#B0683A;margin:0 0 4px}.b p{margin:0;font-size:15px;line-height:1.55}
+  .b.hi{background:#F6EBE3;border-left:4px solid #B0683A;border-radius:6px;padding:12px 16px}.b.hi p{font-size:18px;font-weight:700}
+  .act{border:1px solid #E3E3DF;border-radius:8px;padding:12px 16px;margin-top:6px}.act table{width:100%;font-size:13px;border-collapse:collapse}.act td{padding:3px 0;vertical-align:top}.act td:first-child{color:#6B6B66;width:110px}
+  .ft{padding:12px 28px 18px;color:#6B6B66;font-size:12px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;border-top:1px solid #ECECEA}
+  @media print{body{background:#fff}.pg{margin:0;border-radius:0;max-width:none}}
+  </style></head><body><div class="pg">
+  <div class="hd"><div><div class="k">Lesson learnt</div><div style="font-size:15px;font-weight:700;margin-top:4px">${esc(SET.company || "")}</div></div><div class="r">${SET.logo ? `<img src="${SET.logo}" alt=""><br>` : ""}${esc(l.ref)} · ${fmtDate(l.date)}</div></div>
+  <div class="bd"><h1>${esc(l.title || "Untitled lesson")}</h1>
+  <div class="pills"><span class="pill" style="background:${l.polarity === "Positive" ? "#E7F1E6;color:#2F6B3A" : "#FBECEB;color:#B3261E"}">${l.polarity === "Positive" ? "Good practice: repeat it" : "Prevent it"}</span><span class="pill">${esc(l.category)}</span><span class="pill" style="color:${sevCol}">${esc(l.area)} · ${esc(l.severity)}</span><span class="pill">Applies to: ${esc(l.applies)}</span>${l.asset ? `<span class="pill">${esc(l.asset)}</span>` : ""}</div>
+  ${blk("What happened", l.happened)}${blk("What we expected", l.expected)}${blk("Why it was different", l.why)}${blk("The lesson", l.lesson, true)}
+  ${l.action ? `<div class="b"><h3>What to do differently</h3><div class="act"><p style="margin:0 0 8px;font-size:15px">${esc(l.action)}</p><table><tr><td>Owner</td><td>${esc(l.owner || "–")}</td></tr><tr><td>Due</td><td>${fmtDate(l.due) || "–"}</td></tr><tr><td>Status</td><td>${esc(l.status)}</td></tr></table></div></div>` : ""}
+  </div><div class="ft"><span>${rc ? "From " + esc(rc) + (l.srcBy ? ", prepared by " + esc(l.srcBy) : "") : ""}</span><span>Share at your next toolbox talk or pre-start.</span></div></div></body></html>`;
+}
+function exportLessonsXlsx() {
+  if (typeof XLSX === "undefined") { toast("The spreadsheet library did not load"); return; }
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(allLessons().map(l => ({ Ref: l.ref, Date: l.date, Title: l.title, "What happened": l.happened, Expected: l.expected, "Why it differed": l.why, Lesson: l.lesson, Improvements: l.improvements, Category: l.category, Type: l.polarity, "Impact area": l.area, Severity: l.severity, "Applies to": l.applies, Asset: l.asset, "Recommended action": l.action, Owner: l.owner, Due: l.due, Status: l.status, RCA: l.srcRca, "RCA prepared by": l.srcBy }))), "Lessons register");
+  offer("Lessons-learnt-register-" + todayISO() + ".xlsx", new Blob([XLSX.write(wb, { type: "array", bookType: "xlsx" })]));
+}
+function printHTML(css, html) { $("#printArea").innerHTML = `<style>${css}</style>${html}`; setTimeout(() => window.print(), 60); }
+/* PowerPoint file names: "RCA 320 - Short description - Lessons Learnt.pptx" */
+const fileSafe = s => String(s || "").replace(/[<>:"/\\|?*\u0000-\u001f]+/g, " ").replace(/\s+/g, " ").trim();
+const rcaLabel = l => { const r = l.srcRca || ""; return r ? r.trim().replace(/^rca[\s\-_:#]*/i, "RCA ") : ""; };
+function shortDesc(title, rca) {
+  let t = String(title || "").trim(); if (rca) t = t.replace(new RegExp("^" + rca.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/ /, "[\\s\\-_]*") + "\\s*[-–:]?\\s*", "i"), "");
+  if (t.length <= 40) return t; const cut = t.slice(0, 41).replace(/\s+\S*$/, ""); return (cut || t.slice(0, 40)).replace(/[\s,;:–-]+$/, "");
+}
+function lessonDeckName(list) {
+  const rcas = [...new Set(list.map(rcaLabel))];
+  if (list.length === 1) { const l = list[0], r = rcas[0]; return fileSafe([r || l.ref, shortDesc(l.title, r), "Lessons Learnt"].filter(Boolean).join(" - ")) + ".pptx"; }
+  if (rcas.length === 1 && rcas[0]) return fileSafe(rcas[0] + " - Lessons Learnt") + ".pptx";
+  return fileSafe("RCA Lessons Learnt - " + fmtDate(todayISO())) + ".pptx";
+}
+const safeName = s => String(s || "lesson").replace(/[^A-Za-z0-9_\- ]+/g, "").trim().replace(/\s+/g, "-").slice(0, 80) || "lesson";
+
+/* ---------- files ---------- */
+function offer(filename, data) {
+  const blob = data instanceof Blob ? data : new Blob([data], { type: filename.endsWith(".html") ? "text/html" : filename.endsWith(".json") ? "application/json" : "application/octet-stream" });
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = filename; document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500); toast("Saved " + filename);
+}
+
+/* ---------- backup ---------- */
+/* Same file format as Reliability + ("rootline-backup"), so a backup from either app opens in the other. */
+function backupJSON() {
+  const set = Object.assign({}, SET); delete set.seeded;
+  return JSON.stringify({ app: APP.name, format: "rootline-backup", version: 2, exportedAt: new Date().toISOString(), settings: set, cases: [], lessons: Object.values(S.data.lessons), alerts: [] }, null, 1);
+}
+async function restoreBackup(b) {
+  const cases = {}; (Array.isArray(b.cases) ? b.cases : []).forEach(c => { if (c && c.id && c.meta) cases[c.id] = c; });
+  let n = 0;
+  for (const r of (Array.isArray(b.lessons) ? b.lessons : [])) {
+    if (!r || !r.id) continue;
+    const x = normLesson(r), c = cases[x.rcaId];
+    // a lesson linked to an RCA in Reliability + keeps the RCA number and who prepared it
+    if (c) { if (!x.srcRca) x.srcRca = c.meta.reportId || ""; if (!x.srcBy) x.srcBy = c.meta.author || ""; }
+    x.rcaId = "";
+    S.data.lessons[x.id] = x; await saveRec(x); n++;
+  }
+  if (b.settings && typeof b.settings === "object") { if (b.settings.company && !SET.company) SET.company = b.settings.company; if (b.settings.logo && !SET.logo) SET.logo = b.settings.logo; saveSettings(); }
+  const skipped = (Array.isArray(b.cases) ? b.cases.length : 0) + (Array.isArray(b.alerts) ? b.alerts.length : 0);
+  return { n, skipped };
+}
+
+/* ---------- events ---------- */
+function arm(b, text) { if (b.dataset.armed) return true; b.dataset.armed = "1"; b.classList.add("armed"); b.textContent = text; setTimeout(() => { if (b.isConnected) { delete b.dataset.armed; b.classList.remove("armed"); b.textContent = "Delete"; } }, 4000); return false; }
+function exportSlides(list) {
+  if (!list.length) { toast("No lessons to export"); return; }
+  flushSaves(); toast("Building slides…");
+  lessonSlides(list, lessonDeckName(list)).catch(e => { console.warn(e); toast("The slides could not be built. Check the template in Settings."); });
+}
+document.addEventListener("input", e => {
+  const t = e.target;
+  if (t.dataset.q) { S.q = t.value; $("#rlist").innerHTML = listBody(); return; }
+  if (t.dataset.sk) { SET[t.dataset.sk] = t.value; saveSettings(); return; }
+  if (t.dataset.rk && editing()) {
+    const r = recEdited(); r[t.dataset.rk] = t.value;
+    if (t.dataset.rk === "title") $("#sheetTitle").textContent = t.value || "New lesson";
+  }
+});
+document.addEventListener("click", e => {
+  if (e.target.classList && e.target.classList.contains("scrim")) { closeSheet(); return; }
+  const b = e.target.closest("[data-act]"); if (!b) return;
+  if (b.tagName === "A") e.preventDefault();
+  const a = b.dataset.act;
+  switch (a) {
+    case "nav": if (S.edit) closeSheet(); go(b.dataset.view); break;
+    case "filter": S.filter[b.dataset.key] = b.dataset.val; if (S.view !== "lessons") go("lessons"); else rerender(); break;
+    case "close-sheet": closeSheet(); break;
+    case "new-lesson": newLesson(); break;
+    case "open-lesson": openSheet(b.dataset.id); break;
+    case "del-rec": { if (!arm(b, "Click again to delete")) break; const id = S.edit.id; S.edit = null; delRec(id).then(() => { renderSheet(); rerender(); toast("Deleted"); }); break; }
+    case "ll-bulletin": { const l = editing(); offer(safeName(l.ref + " lesson " + l.title) + ".html", lessonBulletin(l)); break; }
+    case "ll-print": { const d = new DOMParser().parseFromString(lessonBulletin(editing()), "text/html"); printHTML(d.querySelector("style").textContent.replace(/(^|[{}])\s*body\{/g, "$1#printArea{"), d.body.innerHTML); break; }
+    case "ll-xlsx": exportLessonsXlsx(); break;
+    case "ll-pptx": exportSlides([editing()]); break;
+    case "ll-pptx-all": exportSlides(lessonsShown()); break;
+    case "ll-photo-del": editing().photo = ""; recEdited(); renderSheet(); break;
+    case "photo-add": $("#filePhoto").click(); break;
+    case "tpl-add": $("#fileTpl").click(); break;
+    case "tpl-clear": tplClear(); break;
+    case "set-logo": $("#fileSetLogo").click(); break;
+    case "set-logo-clear": SET.logo = ""; saveSettings(); rerender(); break;
+    case "backup": offer(safeName(APP.name + " backup " + todayISO()) + ".json", backupJSON()); break;
+    case "import-json": $("#fileJSON").click(); break;
+    case "add-examples": { if (S.data.lessons["example-ll-1"]) { toast("The example is already here"); break; } const r = exampleLesson(); S.data.lessons[r.id] = r; saveRec(r); rerender(); toast("Example lesson added"); break; }
+  }
+});
+document.addEventListener("keydown", e => { if (e.key === "Escape" && S.edit) closeSheet(); });
+$("#fileJSON").addEventListener("change", async e => {
+  const f = e.target.files[0]; e.target.value = ""; if (!f) return;
+  let j; try { j = JSON.parse(await f.text()); } catch (err) { toast("That file could not be read"); return; }
+  if (j && !Array.isArray(j.lessons) && j.title !== undefined && (j.happened !== undefined || j.lesson !== undefined)) j = { lessons: [j] };  // a single lesson
+  if (!j || !Array.isArray(j.lessons)) { toast("That file is not a lessons backup"); return; }
+  const { n, skipped } = await restoreBackup(j); go("lessons");
+  toast(n + " lesson" + (n === 1 ? "" : "s") + " added from " + f.name + (skipped ? ". RCA and safety alerts were left out." : ""));
+});
+$("#fileSetLogo").addEventListener("change", async e => {
+  const f = e.target.files[0]; e.target.value = ""; if (!f) return;
+  try { SET.logo = await shrinkImage(f, 400, "image/png"); saveSettings(); rerender(); } catch (err) { toast("That image could not be read"); }
+});
+$("#fileTpl").addEventListener("change", e => { const f = e.target.files[0]; e.target.value = ""; if (f) tplAdd(f); });
+$("#filePhoto").addEventListener("change", e => { const f = e.target.files[0]; e.target.value = ""; if (f && editing()) addPhoto(f); });
+window.addEventListener("pagehide", flushSaves);
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") flushSaves(); });
+
+/* ---------- boot ---------- */
+async function boot() {
+  $("#lists").innerHTML = Object.entries(LISTS).map(([id, items]) => `<datalist id="${id}">${items.map(v => `<option value="${esc(v)}"></option>`).join("")}</datalist>`).join("");
+  document.querySelector(".appname").innerHTML = MARK() + `<div>${APP.name}<span class="tag">${APP.tagline}</span></div>`;
+  document.querySelector(".ownerline").textContent = "© " + APP.year + " " + APP.owner + ". All rights reserved.";
+  await localInit();
+  await tplLoad();
+  Object.values(LOCAL.lessons).forEach(r => { if (r && r.id) S.data.lessons[r.id] = normLesson(r); });
+  if (LOCAL.settings) Object.assign(SET, LOCAL.settings);
+  await seedExamples();
+  setSave("local", "Saved on this device"); render(); storageInfo();
+}
+async function storageInfo() {
+  try { const e = await navigator.storage?.estimate?.(); if (e && e.usage != null) { S.storageEst = (e.usage / 1048576).toFixed(1) + " MB of this device's storage"; if (S.view === "settings") rerender(); } } catch (err) { }
+}
+boot();
+
+</script>
+
+<script>
+// Offline support: register the service worker (sw.js). Bump CACHE in sw.js on every release.
+if ("serviceWorker" in navigator && location.protocol !== "file:") {
+  window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(e => console.warn("SW", e)));
+}
+</script>
+</body>
+</html>
