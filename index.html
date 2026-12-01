@@ -267,6 +267,45 @@ main.view { min-width: 0; padding-block: 24px 48px; padding-left: max(18px, env(
   :root:not([data-theme="light"]) .hero .kpi { background: rgba(255,255,255,.055); border: 1px solid rgba(255,255,255,.09); box-shadow: none }
   :root:not([data-theme="light"]) .hero .kpi:hover { background: rgba(255,255,255,.10) }
   :root:not([data-theme="light"]) .hero .pill { background: rgba(255,255,255,.08) } :root:not([data-theme="light"]) .hero .pill.good { background: var(--green-soft) } :root:not([data-theme="light"]) .hero .pill.bad { background: var(--red-soft) } }
+/* home v2.6: reliability score, next moves, failure timeline */
+.hero .hbody { display: grid; grid-template-columns: minmax(260px, 340px) minmax(0, 1fr); gap: 28px; align-items: center }
+.score { display: flex; flex-direction: column; align-items: center; gap: 14px }
+.score svg { width: 100%; max-width: 250px; height: auto; overflow: visible }
+.score .q { cursor: default }
+.score .q path.fill { transition: opacity .15s }
+.score .q:hover path.fill { opacity: .8 }
+.score .num { font-size: 64px; font-weight: 800; letter-spacing: -.05em; fill: var(--fg); font-variant-numeric: tabular-nums }
+.score .lab { font-size: 12px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; fill: var(--muted) }
+.score .word { font-size: 15px; font-weight: 800 }
+.factors { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 26px; width: 100%; max-width: 400px }
+.factors span { display: flex; align-items: center; gap: 7px; font-size: 12.5px; color: var(--muted); white-space: nowrap }
+.factors i { width: 9px; height: 9px; border-radius: 50%; background: var(--c); flex: none }
+.factors b { margin-left: auto; color: var(--fg); font-variant-numeric: tabular-nums }
+.moves h2 { margin: 0 0 12px; font-size: 13px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--muted) }
+.moves .list { display: flex; flex-direction: column; gap: 10px }
+.move { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 16px; align-items: center; text-align: left; border: 1px solid var(--line); background: rgba(255,255,255,.72); border-radius: 18px; padding: 14px 18px; color: var(--fg); font-size: 15px; line-height: 1.4; width: 100%; box-shadow: 0 8px 20px -16px rgba(120,60,20,.4) }
+.move:hover { background: var(--surface); border-color: var(--accent) }
+.move .no { font-size: 30px; font-weight: 800; letter-spacing: -.04em; line-height: 1; color: var(--tone, var(--accent)); font-variant-numeric: tabular-nums; min-width: 40px }
+.move.bad { --tone: var(--red) } .move.warn { --tone: #C27C12 } .move.info { --tone: var(--s2) } .move.good { --tone: var(--green) }
+.move .go { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: var(--surface-2); color: var(--fg); font-size: 16px }
+.move b { font-weight: 800 }
+.hero .allclear { font-size: 15px; color: var(--muted) }
+.tl { display: block; width: 100%; height: auto; overflow: visible }
+.tl text { fill: var(--muted); font-size: 12px; font-family: var(--font) }
+.tl .axis { stroke: var(--line); stroke-width: 2 }
+.tl .tick { stroke: var(--line) }
+.tl .stem { stroke: var(--line); stroke-dasharray: 2 3 }
+.tl g.ev { cursor: pointer }
+.tl g.ev circle { transition: transform .15s; transform-box: fill-box; transform-origin: center }
+.tl g.ev:hover circle { transform: scale(1.12) }
+.tl-key { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 10px; font-size: 12.5px; color: var(--muted) }
+.tl-key span { display: inline-flex; align-items: center; gap: 6px }
+.tl-key i { width: 10px; height: 10px; border-radius: 50%; background: var(--c) }
+.ph2 .more { margin-left: auto; border: 0; background: none; color: var(--accent); font-weight: 800; font-size: 13px; padding: 4px 0 }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .move { background: rgba(255,255,255,.05); border-color: rgba(255,255,255,.1); box-shadow: none } :root:not([data-theme="light"]) .move:hover { background: rgba(255,255,255,.1) } }
+:root[data-theme="dark"] .move { background: rgba(255,255,255,.05); border-color: rgba(255,255,255,.1); box-shadow: none }
+@media (max-width: 560px) { .panel .ph2 .sub { display: none } .factors { grid-template-columns: minmax(0, 1fr); max-width: 260px } }
+@media (max-width: 980px) { .hero .hbody { grid-template-columns: minmax(0, 1fr); gap: 22px } .move { font-size: 14px; padding: 12px 14px; gap: 12px } .move .no { font-size: 24px; min-width: 30px } }
 @media (max-width: 980px) { .hero { padding: 18px; border-radius: 20px } .hero .kpi .v { font-size: 32px } .hero .kpi .mini { width: 84px } }
 @media (max-width: 560px) { .heat { grid-template-columns: minmax(52px, max-content) repeat(12, minmax(0, 1fr)); gap: 2px } .heat .c { height: 22px; border-radius: 4px; font-size: 0 } .heat .hm { font-size: 9px } .hero h1 { font-size: 24px } .hero .kpis { gap: 10px } .hero .kpi { padding: 14px; gap: 8px } .kpi .top { flex-wrap: wrap; gap: 8px } .kpi .top .pill { order: 3; margin-left: 0 } .hero .kpi .ico { width: 32px; height: 32px; border-radius: 10px } .hero .kpi .v { font-size: 28px } .hero .kpi .mini { display: none } .hero .kpi .ring { width: 40px; height: 40px } .kpi .s { flex-wrap: wrap } }
 @media (max-width: 560px) { .kpi { padding: 13px } .kpi .v { font-size: 26px } .kpi .mini { width: 64px } .qchip { padding: 7px 12px 7px 8px; font-size: 13px } }
@@ -718,7 +757,7 @@ function stepCount(c, id) {
 }
 
 /* ---------- app identity ---------- */
-const APP = { name: "Reliability +", tagline: "Find it. Fix it. For good.", version: "2.5.0", owner: "Daniel", year: 2026 };
+const APP = { name: "Reliability +", tagline: "Find it. Fix it. For good.", version: "2.6.0", owner: "Daniel", year: 2026 };
 const DEFAULT_BRAND = "#1A1A1A";
 const MARK = () => `<svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" style="fill:var(--mk-bg)"/><g fill="none" stroke-width="4.5" stroke-linecap="round"><path d="M32 12v20" style="stroke:var(--mk-fg)"/><path d="M32 32c0 8-9 9-12 18M32 32c0 8 9 9 12 18M32 32v19" style="stroke:var(--mk-cu)"/></g><circle cx="32" cy="13" r="5" style="fill:var(--mk-fg)"/></svg>`;
 const ICON = {
@@ -953,14 +992,14 @@ async function seedExamples() {
 }
 
 /* ---------- rendering: app shell ---------- */
-const NAV = [["dashboard", "Dashboard", "Home", "home"], ["rcas", "RCA", "RCA", "rca"], ["lessons", "Lessons learnt", "Lessons", "bulb"], ["alerts", "Safety alerts", "Alerts", "alert"], ["settings", "Settings", "Settings", "gear"]];
+const NAV = [["dashboard", "Home", "Home", "home"], ["insights", "Insights", "Insights", "bars"], ["rcas", "RCA", "RCA", "rca"], ["lessons", "Lessons learnt", "Lessons", "bulb"], ["alerts", "Safety alerts", "Alerts", "alert"], ["settings", "Settings", "Settings", "gear"]];
 function navCounts() {
   return { dashboard: overdueActions().length, rcas: allCases().filter(isOpen).length, lessons: allLessons().filter(llOpen).length, alerts: allAlerts().filter(a => a.status !== "Issued").length, settings: 0 };
 }
 function renderNavs() {
   const n = navCounts(), cur = S.view === "rca" ? "rcas" : S.view;
   $("#sidenav").innerHTML = NAV.map(([v, label, , i]) => `<a href="#" data-act="nav" data-view="${v}" ${cur === v ? 'aria-current="page"' : ""}>${ic(i)}<span>${label}</span>${n[v] ? `<span class="count ${v === "dashboard" ? "bad" : ""}" title="${v === "dashboard" ? "Overdue actions" : v === "rcas" ? "Open" : v === "lessons" ? "Not yet embedded" : "Drafts"}">${n[v]}</span>` : ""}</a>`).join("");
-  $("#tabbar").innerHTML = NAV.map(([v, , short, i]) => `<a href="#" data-act="nav" data-view="${v}" ${cur === v ? 'aria-current="page"' : ""}>${ic(i)}<span>${short}</span>${v === "dashboard" && n.dashboard ? `<span class="dot">${n.dashboard}</span>` : ""}</a>`).join("");
+  $("#tabbar").innerHTML = NAV.filter(([v]) => v !== "insights").map(([v, , short, i]) => `<a href="#" data-act="nav" data-view="${v}" ${cur === v ? 'aria-current="page"' : ""}>${ic(i)}<span>${short}</span>${v === "dashboard" && n.dashboard ? `<span class="dot">${n.dashboard}</span>` : ""}</a>`).join("");
 }
 function render() {
   renderNavs();
@@ -1076,7 +1115,7 @@ function vizHeat(D) {
     ${rows.map(r => `<span class="hl" title="${esc(r.k)}">${esc(r.k)}</span>${r.m.map((v, i) => `<span class="c${v ? " on" : ""}" style="--a:${(.35 + .65 * v / max).toFixed(2)}" data-tip="${tipA(r.k + "\n" + D.months[i].lab + " " + D.months[i].y + "\n" + v + " RCA" + (v === 1 ? "" : "s") + (r.mc[i] ? " · " + fmtMoney(r.mc[i], D.cur) : ""))}">${v || ""}</span>`).join("")}`).join("")}</div>
     <div class="heat-key">Fewer <i style="background:var(--surface-2)"></i><i style="background:color-mix(in srgb, var(--s1) 45%, var(--surface-2))"></i><i style="background:color-mix(in srgb, var(--s1) 75%, var(--surface-2))"></i><i style="background:var(--s1)"></i> More RCAs</div>`;
 }
-function insights(D, od, ls, al) {
+function insights(D, od, ls, al, raw) {
   const out = [], t = todayISO(), plural = (n, w) => n + " " + w + (n === 1 ? "" : "s");
   const rep = D.assetsAll.filter(a => a.n >= 2).sort((a, b) => b.cost - a.cost || b.n - a.n)[0];
   if (rep) out.push({ tone: "bad", icon: "wrench", act: `data-act="nav" data-view="rcas"`, html: `<b>${esc(rep.k)}</b> has failed ${rep.n} times${rep.cost ? `, costing <b>${fmtK(rep.cost, D.cur)}</b>` : ""}. Make it your next reliability focus.` });
@@ -1089,7 +1128,45 @@ function insights(D, od, ls, al) {
   const lo = ls.filter(llOpen).length; if (lo) out.push({ tone: "info", icon: "bulb", act: `data-act="nav" data-view="lessons"`, html: `<b>${plural(lo, "lesson")}</b> not embedded yet. Share them so they stick.` });
   const dr = al.filter(a => a.status !== "Issued").length; if (dr) out.push({ tone: "warn", icon: "alert", act: `data-act="nav" data-view="alerts"`, html: `<b>${plural(dr, "safety alert")}</b> still in draft.` });
   if (!out.length) out.push({ tone: "good", icon: "check", act: `data-act="nav" data-view="rcas"`, html: `<b>All on track.</b> Nothing needs attention right now.` });
+  if (raw) return out;
   return `<div class="ins">${out.slice(0, 5).map(x => `<button class="${x.tone}" ${x.act}><span class="ico">${ic(x.icon)}</span><span>${x.html}</span><span class="go">›</span></button>`).join("")}</div>`;
+}
+function scoreData(D, ls) {
+  const rt = D.roots.reduce((s, r) => s + r.n, 0), lat = (D.roots.find(r => /Latent/.test(r.k)) || { n: 0 }).n;
+  const actTot = D.act.done + D.act.open + D.act.over, rep = D.assetsAll.filter(a => a.n >= 2).length, emb = ls.filter(l => !llOpen(l)).length;
+  const f = [
+    { k: "Actions on time", c: "var(--green)", v: actTot ? 1 - D.act.over / actTot : 1, tip: actTot ? `${D.act.over} of ${actTot} actions overdue` : "No actions yet" },
+    { k: "No repeat failures", c: "var(--s1)", v: D.assetsAll.length ? 1 - rep / D.assetsAll.length : 1, tip: `${rep} of ${D.assetsAll.length} assets failed more than once` },
+    { k: "System causes found", c: "var(--s3)", v: rt ? Math.min(1, lat / rt / .3) : 1, tip: rt ? `${Math.round(100 * lat / rt)}% of root causes are latent (aim for 30%+)` : "No root causes yet" },
+    { k: "Lessons embedded", c: "var(--s2)", v: ls.length ? emb / ls.length : 1, tip: `${emb} of ${ls.length} lessons embedded` }];
+  return { f, score: Math.round(25 * f.reduce((s, x) => s + x.v, 0)) };
+}
+function vizScore(sd, empty) {
+  const C = 120, R = 98, SW = 20, gap = 7, pt = (a, r) => [C + r * Math.cos((a - 90) * Math.PI / 180), C + r * Math.sin((a - 90) * Math.PI / 180)];
+  const arc = (a0, a1) => { const [x0, y0] = pt(a0, R), [x1, y1] = pt(a1, R); return `M${x0.toFixed(1)},${y0.toFixed(1)} A${R},${R} 0 ${a1 - a0 > 180 ? 1 : 0} 1 ${x1.toFixed(1)},${y1.toFixed(1)}`; };
+  const qs = sd.f.map((x, i) => { const a0 = i * 90 + gap / 2, a1 = (i + 1) * 90 - gap / 2, af = a0 + (a1 - a0) * Math.max(.02, x.v);
+    return `<g class="q" data-tip="${tipA(x.k + ": " + Math.round(100 * x.v) + "%\n" + x.tip)}"><path d="${arc(a0, a1)}" fill="none" stroke="var(--surface-2)" stroke-width="${SW}" stroke-linecap="round"/>${empty ? "" : `<path class="fill" d="${arc(a0, af)}" fill="none" stroke="${x.c}" stroke-width="${SW}" stroke-linecap="round"/>`}</g>`; }).join("");
+  const word = empty ? "" : sd.score >= 80 ? ["Strong", "var(--green)"] : sd.score >= 60 ? ["Steady", "var(--accent)"] : ["At risk", "var(--red)"];
+  return `<div class="score"><svg viewBox="0 0 240 240" role="img" aria-label="Reliability score ${empty ? "not started" : sd.score + " out of 100"}">${qs}
+    <text class="lab" x="${C}" y="${C - 38}" text-anchor="middle">Reliability score</text>
+    <text class="num" x="${C}" y="${C + 22}" text-anchor="middle">${empty ? "–" : sd.score}</text>
+    ${empty ? `<text class="word" x="${C}" y="${C + 50}" text-anchor="middle" style="fill:var(--muted)">Start an RCA</text>` : `<text class="word" x="${C}" y="${C + 50}" text-anchor="middle" style="fill:${word[1]}">${word[0]}</text>`}</svg>
+    <div class="factors">${sd.f.map(x => `<span style="--c:${x.c}" data-tip="${tipA(x.tip)}"><i></i>${x.k}<b>${empty ? "–" : Math.round(100 * x.v) + "%"}</b></span>`).join("")}</div></div>`;
+}
+function vizTimeline(cs, cur) {
+  const sm = innerWidth < 600, W = sm ? 460 : 1000, H = 170, L = 10, Rr = W - 10, AY = 120, d0 = new Date(), start = new Date(d0.getFullYear(), d0.getMonth() - 11, 1), t0 = start.getTime(), t1 = d0.getTime() + 864e5;
+  const ev = cs.map(c => ({ c, t: Date.parse(c.meta.eventDate || String(c.createdAt || "").slice(0, 10)), cost: costOf(c).total })).filter(e => e.t >= t0 && e.t <= t1).sort((a, b) => a.t - b.t);
+  const max = Math.max(1, ...ev.map(e => e.cost)), x = t => L + (Rr - L) * (t - t0) / (t1 - t0);
+  let g = `<line class="axis" x1="${L}" x2="${Rr}" y1="${AY}" y2="${AY}"/>`;
+  for (let i = 0; i < 12; i++) { const m = new Date(start.getFullYear(), start.getMonth() + i, 1), mx = x(m.getTime()); g += `<line class="tick" x1="${mx}" x2="${mx}" y1="${AY - 4}" y2="${AY + 4}"/>${sm && i % 2 ? "" : `<text x="${mx + 4}" y="${AY + 26}">${MONTHS[m.getMonth()]}${m.getMonth() === 0 && !sm ? " " + m.getFullYear() : ""}</text>`}`; }
+  const lanes = [];
+  g += ev.map(e => { const r = sm ? 5 + 13 * Math.sqrt(e.cost / max) : 7 + 23 * Math.sqrt(e.cost / max), ex = x(e.t); let lane = 0; while (lanes[lane] !== undefined && ex - lanes[lane] < (sm ? 30 : 46)) lane++; lanes[lane] = ex; const cy = AY - 34 - lane * 34 - (r > 20 ? 6 : 0);
+    const open = isOpen(e.c), col = open ? "var(--s1)" : "var(--green)";
+    const tip = `${e.c.meta.reportId || "RCA"} · ${fmtDate(new Date(e.t).toISOString().slice(0, 10))}\n${e.c.meta.title || e.c.meta.assetDesc || ""}${e.cost ? "\nCost of failure " + fmtMoney(e.cost, cur) : ""}\n${rcaStatus(e.c)}`;
+    return `<g class="ev" data-act="open-rca" data-id="${esc(e.c.id)}" data-tip="${tipA(tip)}"><line class="stem" x1="${ex}" x2="${ex}" y1="${cy}" y2="${AY}"/><circle cx="${ex}" cy="${AY}" r="3.5" fill="${col}"/><circle cx="${ex}" cy="${cy}" r="${r.toFixed(1)}" fill="${col}" fill-opacity="${open ? .9 : .55}" stroke="var(--surface)" stroke-width="2"/></g>`; }).join("");
+  const top = Math.min(0, ...lanes.map((_, i) => AY - 34 - i * 34 - 36));
+  return `<svg class="tl" viewBox="0 ${top} ${W} ${H - top}" role="img" aria-label="RCAs over the last 12 months">${g}</svg>
+  <div class="tl-key"><span style="--c:var(--s1)"><i></i>Open</span><span style="--c:var(--green)"><i style="opacity:.6"></i>Closed</span><span>Bigger circle = higher cost of failure. Tap one to open it.</span></div>`;
 }
 function activityFeed() {
   const items = [...allCases().map(c => ({ at: c.updatedAt, html: `<button data-act="open-rca" data-id="${esc(c.id)}"><span class="ico cu">${ic("rca")}</span><span><span class="t">${esc(c.meta.title || c.meta.reportId || "Untitled RCA")}</span><span class="m">${esc(c.meta.reportId)} · ${esc(rcaStatus(c))}</span></span>` })),
@@ -1107,6 +1184,16 @@ function overdueFeed(od) {
 
 const VIEWS = {
 dashboard() {
+  const D = dashData(), cs = D.cs, od = overdueActions(), ls = allLessons(), al = allAlerts(), h = new Date().getHours();
+  const sd = scoreData(D, ls), mv = insights(D, od, ls, al, true).map(x => ({ ...x, act: x.act.replace(/data-act="jump" data-to="p\w+"/, 'data-act="nav" data-view="insights"') }));
+  const moves = (mv.filter(x => x.tone !== "good").length ? mv.filter(x => x.tone !== "good") : mv).slice(0, 3);
+  return `<section class="hero"><div class="dhead"><div><div class="eyebrow"><i></i>Reliability command centre</div><h1>${h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening"}</h1><p class="lede" style="margin:4px 0 0">${fmtDate(todayISO())}${SET.company ? " · " + esc(SET.company) : ""}</p></div>
+    <div class="qchips"><button class="qchip" data-act="new-rca"><span class="b">${ic("rca")}</span>RCA</button><button class="qchip" data-act="new-lesson"><span class="b">${ic("bulb")}</span>Lessons learnt</button><button class="qchip hot" data-act="new-alert"><span class="b">${ic("alert")}</span>Safety alert</button></div></div>
+    <div class="hbody">${vizScore(sd, !cs.length)}
+      <div class="moves"><h2>Your next ${moves.length === 1 ? "move" : moves.length + " moves"}</h2><div class="list">${moves.map((x, i) => `<button class="move ${x.tone}" ${x.act}><span class="no">${String(i + 1).padStart(2, "0")}</span><span>${x.html}</span><span class="go">›</span></button>`).join("")}</div></div></div></section>
+  <section class="panel"><div class="ph2"><span class="ib">${ic("pulse")}</span>Failure timeline<span class="sub">Last 12 months</span><button class="more" data-act="nav" data-view="insights">All insights ›</button></div>${cs.length ? vizTimeline(cs, D.cur) : `<div class="cempty">Your RCAs show here on a timeline as you add them.</div>`}</section>`;
+},
+insights() {
   const D = dashData(), cs = D.cs, open = cs.filter(isOpen), od = overdueActions(), ls = allLessons(), al = allAlerts();
   const emb = ls.filter(l => !llOpen(l)).length, drafts = al.filter(a => a.status !== "Issued").length;
   const sum = (arr, f) => arr.reduce((s, m) => s + f(m), 0), c6 = D.months.slice(-6), p6 = D.months.slice(0, 6);
@@ -1114,14 +1201,7 @@ dashboard() {
   const actTot = D.act.done + D.act.open + D.act.over, h = new Date().getHours(), donePct = actTot ? Math.round(100 * D.act.done / actTot) : 0;
   const oldest = od.length ? Math.max(1, Math.round((Date.parse(todayISO()) - Date.parse(od.reduce((a, x) => (!a || x.due < a ? x.due : a), ""))) / 864e5)) : 0;
   const panel = (icon, title, sub, body, cls, id) => `<section class="panel ${cls || ""}"${id ? ` id="${id}"` : ""}><div class="ph2"><span class="ib">${ic(icon)}</span>${title}${sub ? `<span class="sub">${sub}</span>` : ""}</div>${body}</section>`;
-  return `<section class="hero"><div class="dhead"><div><div class="eyebrow"><i></i>Reliability command centre</div><h1>${h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening"}</h1><p class="lede" style="margin:4px 0 0">${fmtDate(todayISO())}${SET.company ? " · " + esc(SET.company) : ""}</p></div>
-    <div class="qchips"><button class="qchip" data-act="new-rca"><span class="b">${ic("rca")}</span>RCA</button><button class="qchip" data-act="new-lesson"><span class="b">${ic("bulb")}</span>Lessons learnt</button><button class="qchip hot" data-act="new-alert"><span class="b">${ic("alert")}</span>Safety alert</button></div></div>
-  <div class="kpis">
-    <button class="kpi" data-act="nav" data-view="rcas" data-f="open"><span class="top"><span class="ico">${ic("rca")}</span><span class="k">Open RCAs</span>${deltaPill(new6, sum(p6, m => m.n), true, "New RCAs, last 6 months against the 6 before")}</span><span class="row2"><span class="v">${open.length}</span>${vizSpark(D.months.map(m => m.n))}</span><span class="s"><b>${new6}</b> new in 6 months</span></button>
-    <button class="kpi ${od.length ? "bad" : "good"}" data-act="jump" data-to="pOverdue"><span class="top"><span class="ico">${ic(od.length ? "clock" : "check")}</span><span class="k">Overdue actions</span>${od.length ? `<span class="pill bad" title="Oldest overdue action">${oldest} d late</span>` : `<span class="pill good">On track</span>`}</span><span class="row2"><span class="v">${od.length}</span>${vizRing(actTot ? D.act.done / actTot : 0, "var(--green)")}</span><span class="s"><b>${donePct}%</b> of ${actTot} actions done</span></button>
-    <button class="kpi" data-act="jump" data-to="pTrend"><span class="top"><span class="ico">${ic("cash")}</span><span class="k">Cost of failure</span>${deltaPill(sum(c6, m => m.cost), sum(p6, m => m.cost), true, "Last 6 months against the 6 before")}</span><span class="row2"><span class="v">${fmtK(cost12, D.cur)}</span></span><span class="s"><b>${fmtN(hrs12, 0)} h</b> downtime · 12 months</span></button>
-    <button class="kpi" data-act="nav" data-view="lessons"><span class="top"><span class="ico">${ic("bulb")}</span><span class="k">Lessons embedded</span>${ls.length ? `<span class="pill ${emb / ls.length >= .5 ? "good" : ""}">${Math.round(100 * emb / ls.length)}%</span>` : ""}</span><span class="row2"><span class="v">${emb}<span style="font-size:18px;color:var(--muted);font-weight:700"> / ${ls.length}</span></span>${vizRing(ls.length ? emb / ls.length : 0, "var(--s1)")}</span><span class="s">${ic("alert")}<b>${al.length}</b> alerts · ${drafts} draft${drafts === 1 ? "" : "s"}</span></button>
-  </div></section>
+  return `<div class="vhead"><div class="grow"><h1>Insights</h1><p class="lede">Trends, bad actors and where the actions stand.</p></div></div>
   <div class="charts">
     ${panel("cash", "Cost of failure", "Last 12 months", cs.length ? `<div class="bigstat"><span class="v">${fmtMoney(cost12, D.cur)}</span><span class="s">${cs.length ? fmtN(sum(D.months, m => m.n), 0) + " RCAs · " + fmtN(hrs12, 0) + " h downtime" : ""}</span></div>` + vizArea(D.months, D.cur) : `<div class="cempty">Start an RCA and its cost shows here.</div>`, "w2", "pTrend")}
     ${panel("pulse", "What needs attention", "", insights(D, od, ls, al))}
